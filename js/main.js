@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { Level, MISSIONS, DIFFS } from './level.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Guard } from './guard.js';
 import { Player, WEAPONS } from './player.js';
 import { initAudio, sfxPlay, setVolumes, setMusic } from './audio.js';
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 3';
+const BUILD = 'Update 4';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -106,6 +107,38 @@ function updateFx(dt) {
   }
 }
 
+// ---------------------------------------------------------------- sky and reflections
+let envTex = null;
+function environment() {
+  if (envTex) return envTex;
+  const pm = new THREE.PMREMGenerator(renderer);
+  envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
+  return envTex;
+}
+function skyDome(scene, night, sunDir) {
+  const top = night ? new THREE.Color(0x050b16) : new THREE.Color(0x6f95c2);
+  const hor = night ? new THREE.Color(0x1a2a3e) : new THREE.Color(0xd5e0ea);
+  const sunC = night ? new THREE.Color(0xa9c2e8) : new THREE.Color(0xfff2d6);
+  const m = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: top }, hor: { value: hor }, sunC: { value: sunC }, sunDir: { value: sunDir.clone().normalize() }, night: { value: night ? 1 : 0 } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 sunC; uniform vec3 sunDir; uniform float night; varying vec3 vD;
+      float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164))) * 43758.5453); }
+      void main(){ float y = max(vD.y, 0.0); vec3 c = mix(hor, top, pow(y, 0.55));
+        float sd = max(dot(normalize(vD), sunDir), 0.0);
+        c += sunC * (pow(sd, 900.0) * 3.0 + pow(sd, 40.0) * 0.25 + pow(sd, 6.0) * (0.12 - night * 0.08));
+        if (night > 0.5) { vec3 q = floor(vD * 340.0); float st = step(0.9965, h(q)) * smoothstep(0.05, 0.4, vD.y); c += vec3(st) * 0.8; }
+        if (vD.y < 0.0) c = hor * (1.0 - min(-vD.y * 3.0, 0.4));
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(450, 32, 16), m); dome.renderOrder = -1; dome.frustumCulled = false;
+  scene.add(dome); return dome;
+}
+
 // ---------------------------------------------------------------- mission setup
 function disposeScene(s) {
   if (!s) return;
@@ -118,13 +151,16 @@ function startMission(mi, diff, vr = false) {
   scene.add(dolly); dolly.position.set(0, 0, 0); dolly.rotation.set(0, 0, 0);
   if (m.night) {
     scene.background = new THREE.Color(0x101e2e); scene.fog = new THREE.FogExp2(0x122234, 0.017);
-    scene.add(new THREE.HemisphereLight(0x7f9ab8, 0x2a2218, 1.25));
+    scene.add(new THREE.HemisphereLight(0x7f9ab8, 0x2a2218, 1.05));
     var sun = new THREE.DirectionalLight(0xaac4ec, 1.3); sun.position.set(-30, 50, 20);
   } else {
     scene.background = new THREE.Color(0xc9d6e2); scene.fog = new THREE.Fog(0xc9d6e2, 30, 170);
-    scene.add(new THREE.HemisphereLight(0xe4ecf5, 0x8a96a3, 1.35));
+    scene.add(new THREE.HemisphereLight(0xe4ecf5, 0x8a96a3, 1.0));
     var sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.position.set(40, 60, 25);
   }
+  scene.environment = environment(); scene.environmentIntensity = m.night ? 0.1 : 0.55;
+  game.dome = skyDome(scene, m.night, sun.position);
+  scene.background = null;
   sun.castShadow = true; const sz = lowEnd ? 1024 : 2048; sun.shadow.mapSize.set(sz, sz);
   const sc = sun.shadow.camera; sc.left = sc.bottom = -35; sc.right = sc.top = 35; sc.near = 1; sc.far = 160; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   scene.add(sun); scene.add(sun.target); game.sun = sun; game.sunOff = sun.position.clone();
@@ -137,7 +173,7 @@ function startMission(mi, diff, vr = false) {
   game.stats = { shots: 0, hits: 0, kills: 0, heads: 0, alarms: 0, spotted: 0, time: 0 };
   game.gadgets = { emp: 2, scanT: 0, scanCd: 0 }; game.fx = []; game.decals = []; game.t = 0; game.godT = 1.5; game.graceT = [9, 6, 4][diff];
   game.running = true; game.paused = false; game.ended = false; game.useSpot = null;
-  renderer.toneMappingExposure = m.night ? 1.35 : 1.05;
+  renderer.toneMappingExposure = m.night ? 1.2 : 1.05;
   camera.fov = save.settings.fov; camera.updateProjectionMatrix();
   showScreen(null); $('hud').classList.remove('hide');
   if (isTouch && !vr) $('touch').classList.remove('hide');
@@ -353,6 +389,7 @@ function update(dt) {
   for (const f of L.anim) f(dt);
   L.updateWeather(dt, p.pos);
   updateFx(dt);
+  if (game.dome) game.dome.position.copy(camera.position);
   // shadow follows the player
   game.sun.target.position.set(Math.round(p.pos.x / 4) * 4, 0, Math.round(p.pos.z / 4) * 4);
   game.sun.position.copy(game.sun.target.position).add(game.sunOff);
@@ -770,8 +807,8 @@ function startBackdrop() {
   const m = MISSIONS[0]; game.mission = m; game.diff = 1;
   const scene = new THREE.Scene(); game.scene = scene; scene.add(dolly); dolly.position.set(0, 0, 0); dolly.rotation.set(0, 0, 0); game.running = false;
   scene.background = new THREE.Color(0xc9d6e2); scene.fog = new THREE.Fog(0xc9d6e2, 30, 170);
-  scene.add(new THREE.HemisphereLight(0xe4ecf5, 0x8a96a3, 1.35));
-  const sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.position.set(40, 60, 25); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const sc = sun.shadow.camera; sc.left = sc.bottom = -45; sc.right = sc.top = 45; scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xe4ecf5, 0x8a96a3, 1.0));
+  const sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.position.set(40, 60, 25); sun.castShadow = true; scene.environment = environment(); scene.environmentIntensity = 0.55; skyDome(scene, false, sun.position); sun.shadow.mapSize.set(1024, 1024); const sc = sun.shadow.camera; sc.left = sc.bottom = -45; sc.right = sc.top = 45; scene.add(sun);
   game.sun = sun; game.sunOff = sun.position.clone(); scene.add(sun.target);
   const L = new Level(game, m); game.level = L; game.world = L.world; m.build(L, 1);
   game.guards = L.spawns.slice(0, 6).map(s => { const g = new Guard(game, s); scene.add(g.root); return g; });

@@ -555,7 +555,7 @@ function buildWhiteout(L, diff) {
 }
 
 function buildDocks(L, diff) {
-  L.ground(tex.asphalt(), 26, '#c4c9ce', 0.55, 0.05);
+  L.ground(tex.asphalt(), 26, '#c4c9ce', 0.42, 0.1);
   L.weather('rain');
   // water and quay edge to the north
   const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 160), M('#ffffff', { map: tex.water(), roughness: 0.05, metalness: 0.6 }));
@@ -564,6 +564,9 @@ function buildDocks(L, diff) {
   L.mesh(L.geo.rb(140, 1.4, 4, 0.2), L.mats.concrete, 0, -0.69, -51.5);
   for (let x = -50; x <= 50; x += 8) { L.mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.6, 14), M('#1b1d20', { roughness: 0.6, metalness: 0.5 }), x, 0.3, -49.7, 0, false); }
   L.world.box(0, -52, 120, 4, 1, -1, { ray: false, see: false });
+  // rain puddles that mirror the lamps
+  const pudM = M('#1c2631', { roughness: 0.03, metalness: 0.6, transparent: true, opacity: 0.6 });
+  for (let i = 0; i < 26; i++) { const px = (Math.random() - 0.5) * 100, pz = (Math.random() - 0.5) * 95 + 2; const g = new THREE.CircleGeometry(1 + Math.random() * 2.2, 28); const pa = g.attributes.position; for (let k = 1; k < pa.count; k++) { const f = 0.75 + Math.random() * 0.4; pa.setX(k, pa.getX(k) * f * 1.4); pa.setY(k, pa.getY(k) * f); } const pd = new THREE.Mesh(g, pudM); pd.rotation.set(-Math.PI / 2, 0, Math.random() * 3); pd.position.set(px, 0.015, pz); pd.receiveShadow = true; L.root.add(pd); }
   // ship along the quay (west) and the extraction boat (east)
   const hull = new THREE.Mesh(new THREE.CapsuleGeometry(6, 50, 8, 20), M('#3a2a26', { roughness: 0.6, metalness: 0.3 })); hull.rotation.z = Math.PI / 2; hull.scale.set(1, 1, 0.9); hull.position.set(-20, 0, -62); L.root.add(hull);
   const deckH = L.mesh(L.geo.rb(48, 4, 9, 1), M('#e7e2d6', { roughness: 0.7 }), -32, 6.5, -62);
