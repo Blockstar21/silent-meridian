@@ -1080,8 +1080,8 @@ function topiary(L, x, z, s = 1) {
   const b = L.mesh(new THREE.IcosahedronGeometry(0.8 * s, 3), leaf, x, 1.35 * s, z); L.world.circle(x, z, 0.7 * s, 2 * s);
 }
 function cypress(L, x, z, h = 6) {
-  const g = new THREE.SphereGeometry(1, 16, 14); const p = g.attributes.position; for (let k = 0; k < p.count; k++) { const j = 1 + Math.sin(p.getY(k) * 9 + p.getX(k) * 5) * 0.06; p.setX(k, p.getX(k) * j); p.setZ(k, p.getZ(k) * j); } g.computeVertexNormals();
-  const m = L.mesh(g, M('#ffffff', { map: tex.grass(), color: '#2f4a2a', roughness: 0.95 }), x, h / 2 + 0.3, z); m.scale.set(0.8, h / 2, 0.8); L.world.circle(x, z, 0.7, h);
+  const g = new THREE.SphereGeometry(1, 20, 18); const p = g.attributes.position; for (let k = 0; k < p.count; k++) { const y = p.getY(k); const j = (1 + Math.sin(y * 9 + p.getX(k) * 5) * 0.06 + Math.sin(y * 23 + p.getZ(k) * 11) * 0.03) * (1 - 0.38 * Math.max(0, y)); p.setX(k, p.getX(k) * j); p.setZ(k, p.getZ(k) * j); } g.computeVertexNormals();
+  const m = L.mesh(g, M('#ffffff', { map: tex.grass(), color: '#4a6a3c', roughness: 0.92 }), x, h / 2 + 0.3, z); m.scale.set(0.85, h / 2, 0.85); L.world.circle(x, z, 0.7, h);
 }
 function sedan(L, x, z, ry, col) {
   const c = new THREE.Group(); c.position.set(x, 0, z); c.rotation.y = ry; L.root.add(c);
