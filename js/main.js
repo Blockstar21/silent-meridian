@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic } from './audio.js';
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 11';
+const BUILD = 'Update 12';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -320,7 +320,7 @@ function update(dt) {
   if (vrOn) vrInput(inp, dt);
   else aimHelp(inp, dt);
   // crouch toggle and actions
-  if (inp.crouchPressed) p.crouch = !p.crouch;
+  if (inp.crouchPressed) { if (p.sprint && !p.crouch && p.startSlide()) { } else p.crouch = !p.crouch; }
   if (inp.reload) p.reload();
   if (inp.swap) p.swap();
   if (inp.emp) useEMP();
@@ -334,7 +334,7 @@ function update(dt) {
     else if (p.tryFire(inp.fire, inp.firePressed)) { const o = new THREE.Vector3(); camera.getWorldPosition(o); const d = new THREE.Vector3(); camera.getWorldDirection(d); shoot(o, d); rumble(p.cur === 'kestrel' ? 0.35 : 0.2, 60); }
   }
   // zoom
-  const fov = save.settings.fov * (1 - p.aimK * (p.cur === 'whisper' ? 0.45 : 0.3));
+  const fov = save.settings.fov * (1 - p.aimK * (p.cur === 'whisper' ? 0.45 : 0.3)) * (1 + p.sprintK * 0.07);
   if (Math.abs(camera.fov - fov) > 0.05 && !vrOn) { camera.fov = fov; camera.updateProjectionMatrix(); }
   // guards
   for (const g of game.guards) g.update(dt);
@@ -649,7 +649,7 @@ $('bHow').onclick = () => info(`<h2>How to play</h2>
 <p>Your silenced Whisper 9 is quiet. The Kestrel SMG, taken from downed guards, is loud and draws everyone nearby. Headshots drop guards in one hit. Body armor soaks up damage before your health.</p>
 <h3>Wrist gadget</h3><p>Open the Meridian Cuff to pause, check objectives and the map, fire an EMP pulse (knocks out nearby cameras and alarm panels for 15 seconds) or run the scanner (marks guards on your radar).</p>
 <h3>Phone</h3><p>Left thumb: move (push to the top edge to sprint). Right thumb: look. FIRE (drag on it to steer), AIM, RELOAD, SWAP, CROUCH, USE appears at objectives, WATCH at the bottom.</p>
-<h3>Keyboard and mouse</h3><p>WASD move, mouse look (click to lock the mouse), left click fire, right click aim, R reload, 1/2 or X swap, C crouch, Shift sprint, E use, Q scanner, G EMP, Tab or F watch, Esc pause.</p>
+<h3>Keyboard and mouse</h3><p>WASD move, mouse look (click to lock the mouse), left click fire, right click aim, R reload, 1/2 or X swap, C crouch (while sprinting it slides), Shift sprint, E use, Q scanner, G EMP, Tab or F watch, Esc pause.</p>
 <h3>Controller</h3><p>Left stick move, right stick look, RT fire, LT aim, X reload, Y swap, B crouch, A use, click left stick to sprint, D-pad up scanner, D-pad down EMP, Start or Select for the watch.</p>
 <h3>Quest VR</h3><p>Choose Deploy in VR. Left stick moves, right stick turns, right trigger fires, A reloads, B swaps, either grip uses objectives, X fires the EMP, Y runs the scanner. Your health, ammo and objective sit on your left wrist.</p>
 <div class="row"><button class="pri" id="infoClose">Back</button></div>`);

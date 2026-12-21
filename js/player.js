@@ -81,7 +81,7 @@ export class Player {
     this.vel = new THREE.Vector3();
     this.weapons = {}; this.cur = 'whisper';
     this.fireT = 0; this.reloadT = 0; this.aimK = 0; this.aiming = false;
-    this.bob = 0; this.kick = 0; this.stepT = 0; this.swapT = 0; this.slideT = 0; this.swayX = 0; this.swayY = 0;
+    this.bob = 0; this.kick = 0; this.stepT = 0; this.swapT = 0; this.slideT = 0; this.swayX = 0; this.swayY = 0; this.roll = 0; this.sprintK = 0; this.slideMove = 0; this.slideV = new THREE.Vector3(); this.dip = 0;
     this.view = new THREE.Group(); // viewmodel, child of camera
     const glove = M('#2a2c2f', { roughness: 0.75 }), sleeve = M('#34465a', { roughness: 0.95 });
     this.models = { whisper: buildPistol(false), whisperGold: buildPistol(true), kestrel: buildSMG() };
@@ -109,6 +109,10 @@ export class Player {
     else { gh.add(this.lHand); this.lHand.position.set(-0.03, -0.065, -0.04); this.lHand.rotation.set(-0.2, 0.5, 1.3); }
     this.flash.position.copy(m.userData.muzzle); this.flash.position.z += 0.04; gh.add(this.flash);
     this.gunHolder.traverse(o => { o.frustumCulled = false; o.renderOrder = 5; });
+  }
+  startSlide() { // sprint, then crouch: drop into a short slide
+    const v = Math.hypot(this.vel.x, this.vel.z); if (v < 3) return false;
+    this.slideMove = 0.65; this.slideV.set(this.vel.x / v * 7.2, 0, this.vel.z / v * 7.2); this.crouch = true; sfxPlay.step(false, this.game.mission.snow); return true;
   }
   get w() { return WEAPONS[this.cur]; }
   get ws() { return this.weapons[this.cur]; }
@@ -159,8 +163,10 @@ export class Player {
     const sx = inp.mx, sz = inp.my;
     const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
     let vx = (rx * sx - fx * sz) * sp, vz = (rz * sx - fz * sz) * sp;
-    const k = Math.min(1, dt * 12);
+    const accel = Math.hypot(vx, vz) > Math.hypot(this.vel.x, this.vel.z) ? 9 : 13; // pick up speed a touch slower than you stop
+    const k = Math.min(1, dt * accel);
     this.vel.x += (vx - this.vel.x) * k; this.vel.z += (vz - this.vel.z) * k;
+    if (this.slideMove > 0) { this.slideMove -= dt; const f = Math.max(0, this.slideMove / 0.65); this.vel.x = this.slideV.x * f + vx * (1 - f); this.vel.z = this.slideV.z * f + vz * (1 - f); }
     this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt;
     g.world.collide(this.pos, 0.35, this.height);
     const speed = Math.hypot(this.vel.x, this.vel.z);
@@ -169,15 +175,19 @@ export class Player {
     if (this.moving) {
       this.bob += dt * speed * 1.9;
       this.stepT -= dt * speed;
-      if (this.stepT <= 0) { this.stepT = this.sprint ? 2.2 : 1.9; sfxPlay.step(this.crouch, g.mission.snow); g.footprint && g.footprint(); if (this.sprint) g.noise(this.pos.x, this.pos.z, 6, 0); }
+      if (this.stepT <= 0) { this.stepT = this.sprint ? 2.2 : 1.9; this.dip = this.sprint ? 1 : 0.6; sfxPlay.step(this.crouch, g.mission.snow); g.footprint && g.footprint(); if (this.sprint) g.noise(this.pos.x, this.pos.z, 6, 0); }
     }
     // aim
     this.aiming = inp.aim && this.reloadT <= 0;
     this.aimK += ((this.aiming ? 1 : 0) - this.aimK) * Math.min(1, dt * 12);
     this.kick = Math.max(0, this.kick - dt * 9);
-    // camera
-    cam.position.set(this.pos.x, this.pos.y + this.height - 0.08 + Math.sin(this.bob * 2) * 0.03 * (this.moving ? 1 : 0), this.pos.z);
-    cam.rotation.order = 'YXZ'; cam.rotation.set(this.pitch + this.kick * 0.02, this.yaw, Math.sin(this.bob) * 0.006 * (this.moving ? 1 : 0));
+    // camera: bob, a small dip on each footfall, lean into strafes and slides
+    this.dip = Math.max(0, this.dip - dt * 7);
+    this.roll += ((-sx * 0.022 - (this.slideMove > 0 ? 0.05 : 0)) - this.roll) * Math.min(1, dt * 6);
+    this.sprintK += ((this.sprint ? 1 : 0) - this.sprintK) * Math.min(1, dt * 5);
+    const slideDrop = this.slideMove > 0 ? 0.35 * Math.min(1, this.slideMove * 4) : 0;
+    cam.position.set(this.pos.x, this.pos.y + this.height - 0.08 - slideDrop + Math.sin(this.bob * 2) * 0.028 * (this.moving ? 1 : 0) - this.dip * 0.018, this.pos.z);
+    cam.rotation.order = 'YXZ'; cam.rotation.set(this.pitch + this.kick * 0.02 - this.dip * 0.004, this.yaw, Math.sin(this.bob) * 0.006 * (this.moving ? 1 : 0) + this.roll);
     // gun lags a little behind the look direction, slide and magazine move
     this.swayX += (Math.max(-0.05, Math.min(0.05, inp.lookX * 1.6)) - this.swayX) * Math.min(1, dt * 10);
     this.swayY += (Math.max(-0.05, Math.min(0.05, inp.lookY * 1.6)) - this.swayY) * Math.min(1, dt * 10);
