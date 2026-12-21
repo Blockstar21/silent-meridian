@@ -29,11 +29,12 @@ function hand(mat, sleeveMat, curl = 1) {
   return g;
 }
 
+// a worn finish: scuffs catch the light on the slide, the grip has a stippled texture
+const WEAR = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#9a9a9a'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 260; i++) { x.strokeStyle = `rgba(${Math.random() < 0.5 ? '40,40,40' : '210,210,210'},${0.15 + Math.random() * 0.3})`; x.lineWidth = Math.random() * 1.2; x.beginPath(); const a = Math.random() * 128, b = Math.random() * 128; x.moveTo(a, b); x.lineTo(a + (Math.random() - 0.5) * 18, b + (Math.random() - 0.5) * 4); x.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+const STIP = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 2600; i++) { const v = Math.random() < 0.5 ? 40 : 200; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(Math.random() * 128, Math.random() * 128, 1.6, 1.6); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 3); return t; })();
 function buildPistol(gold) {
+  const wear = WEAR, stip = STIP;
   const g = new THREE.Group();
-  // a worn finish: scuffs catch the light on the slide, the grip has a stippled texture
-  const wear = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#9a9a9a'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 260; i++) { x.strokeStyle = `rgba(${Math.random() < 0.5 ? '40,40,40' : '210,210,210'},${0.15 + Math.random() * 0.3})`; x.lineWidth = Math.random() * 1.2; x.beginPath(); const a = Math.random() * 128, b = Math.random() * 128; x.moveTo(a, b); x.lineTo(a + (Math.random() - 0.5) * 18, b + (Math.random() - 0.5) * 4); x.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
-  const stip = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 2600; i++) { const v = Math.random() < 0.5 ? 40 : 200; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(Math.random() * 128, Math.random() * 128, 1.6, 1.6); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 3); return t; })();
   const slideM = gold ? M('#d9a93a', { metalness: 0.95, roughness: 0.22, roughnessMap: wear }) : M('#2c3036', { metalness: 0.78, roughness: 0.4, roughnessMap: wear, bumpMap: wear, bumpScale: 0.0004 });
   const frameM = M('#1b1d20', { roughness: 0.55 });
   const gripM = M('#1a1c1f', { roughness: 0.85, bumpMap: stip, bumpScale: 0.0012 });
@@ -60,7 +61,7 @@ function buildPistol(gold) {
 }
 function buildSMG() {
   const g = new THREE.Group();
-  const m = M('#25292e', { metalness: 0.5, roughness: 0.4 }), d = M('#16181b', { roughness: 0.7 });
+  const m = M('#25292e', { metalness: 0.6, roughness: 0.45, roughnessMap: WEAR, bumpMap: WEAR, bumpScale: 0.0004 }), d = M('#16181b', { roughness: 0.8, bumpMap: STIP, bumpScale: 0.001 });
   const body = new THREE.Mesh(rb(0.05, 0.07, 0.3, 0.015), m); body.position.set(0, 0.03, 0); g.add(body);
   const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.16, 16), d); shroud.rotation.x = Math.PI / 2; shroud.position.set(0, 0.035, 0.22); g.add(shroud);
   for (let i = 0; i < 5; i++) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.0235, 0.004, 6, 14), m); h.position.set(0, 0.035, 0.16 + i * 0.03); g.add(h); }
