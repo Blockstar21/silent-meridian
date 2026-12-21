@@ -410,16 +410,61 @@ export class Level {
       obj = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.12, map: t, transparent: true, depthWrite: false, opacity: 0.9 }));
     }
     obj.frustumCulled = false; this.scene.add(obj);
-    this.weatherObj = { obj, kind, n };
+    this.weatherObj = { obj, kind, n, gust: 0 };
+    // soft mist texture shared by the ground fog layers
+    const mc = document.createElement('canvas'); mc.width = mc.height = 128; const mx = mc.getContext('2d');
+    for (let i = 0; i < 40; i++) { const px = Math.random() * 128, py = Math.random() * 128, r = 14 + Math.random() * 30; const gr = mx.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(255,255,255,0.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); mx.fillStyle = gr; mx.fillRect(0, 0, 128, 128); }
+    const vg = mx.createRadialGradient(64, 64, 20, 64, 64, 64); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,1)'); mx.globalCompositeOperation = 'destination-out'; mx.fillStyle = vg; mx.fillRect(0, 0, 128, 128);
+    const mt = new THREE.CanvasTexture(mc);
+    const mistCol = kind === 'rain' ? 0x8da0b3 : 0xe8eef5;
+    {
+      this.mist = [];
+      for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), new THREE.MeshBasicMaterial({ map: mt, color: mistCol, transparent: true, opacity: kind === 'rain' ? 0.32 : 0.45, depthWrite: false, fog: true })); m.rotation.set(-Math.PI / 2, 0, Math.random() * 6); m.position.set((Math.random() - 0.5) * 50, 0.25 + Math.random() * 0.7, (Math.random() - 0.5) * 50); m.renderOrder = 2; m.userData.v = 0.3 + Math.random() * 0.5; this.scene.add(m); this.mist.push(m); }
+    }
+    if (kind === 'rain') {
+      // splash rings that pop up on the ground around the player
+      const rg = new THREE.RingGeometry(0.03, 0.06, 14); rg.rotateX(-Math.PI / 2);
+      this.splashes = [];
+      for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xb8cbdc, transparent: true, opacity: 0, depthWrite: false })); m.userData.t = Math.random(); m.position.y = 0.03; this.scene.add(m); this.splashes.push(m); }
+    } else {
+      // spindrift: snow blown along the ground during gusts
+      const dn = 500, dp = new Float32Array(dn * 3); for (let i = 0; i < dn; i++) dp.set([(Math.random() - 0.5) * 40, Math.random() * 1.2, (Math.random() - 0.5) * 40], i * 3);
+      const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+      this.drift = new THREE.Points(dg, new THREE.PointsMaterial({ size: 0.07, map: obj.material.map, transparent: true, depthWrite: false, opacity: 0 })); this.drift.frustumCulled = false; this.scene.add(this.drift);
+    }
+  }
+  updateAtmos(dt, cam, w) {
+    const t = performance.now() * 0.001;
+    if (this.mist) for (const m of this.mist) {
+      m.position.x += (m.userData.v + w.gust * 3) * dt; m.rotation.z += dt * 0.02;
+      if (Math.abs(m.position.x - cam.x) > 30 || Math.abs(m.position.z - cam.z) > 30) { m.position.x = cam.x - 26 + Math.random() * 8 * (Math.random() < 0.5 ? 1 : 6); m.position.z = cam.z + (Math.random() - 0.5) * 50; }
+    }
+    if (this.splashes) for (const sp of this.splashes) {
+      sp.userData.t += dt * 3.2;
+      if (sp.userData.t >= 1) { sp.userData.t = 0; const a = Math.random() * 6.28, r = 1 + Math.random() * 13; sp.position.x = cam.x + Math.cos(a) * r; sp.position.z = cam.z + Math.sin(a) * r; sp.position.y = (this.world.groundAt ? this.world.groundAt(sp.position.x, sp.position.z) : 0) + 0.03; }
+      const k = sp.userData.t; sp.scale.setScalar(1 + k * 3.5); sp.material.opacity = (1 - k) * (1 - k) * 0.3;
+    }
+    if (this.drift) {
+      const a = this.drift.geometry.attributes.position, arr = a.array, ws = 2 + w.gust * 9;
+      for (let i = 0; i < arr.length; i += 3) {
+        arr[i] += ws * dt; arr[i + 1] += Math.sin(t * 3 + i) * 0.3 * dt; arr[i + 2] += Math.sin(t + i * 0.1) * 0.5 * dt;
+        if (arr[i] - cam.x > 20 || Math.abs(arr[i + 2] - cam.z) > 20) { arr[i] = cam.x - 20; arr[i + 1] = Math.random() * 1.2; arr[i + 2] = cam.z + (Math.random() - 0.5) * 40; }
+      }
+      a.needsUpdate = true; this.drift.material.opacity = 0.15 + w.gust * 0.75;
+    }
   }
   updateWeather(dt, cam) {
     const w = this.weatherObj; if (!w) return;
     const a = w.obj.geometry.attributes.position, arr = a.array;
     const stride = w.kind === 'rain' ? 6 : 3, sp = w.kind === 'rain' ? 22 : 1.6;
     const t = performance.now() * 0.001;
+    // wind gusts come and go every half minute or so
+    const gt = Math.max(0, Math.sin(t * 0.21) * Math.sin(t * 0.13 + 1)); w.gust = Math.pow(gt, 2);
+    this.updateAtmos(dt, cam, w);
+    const wx = w.kind === 'rain' ? w.gust * 4 : 0.4 + w.gust * 6;
     for (let i = 0; i < w.n; i++) {
       const o = i * stride;
-      arr[o + 1] -= sp * dt; if (w.kind !== 'rain') { arr[o] += Math.sin(t + i) * 0.4 * dt; }
+      arr[o + 1] -= sp * dt; if (w.kind !== 'rain') { arr[o] += (Math.sin(t + i) * 0.4 + wx) * dt; } else { arr[o] += wx * dt; arr[o + 3] = arr[o] + 0.05 + w.gust * 0.12; }
       if (w.kind === 'rain') arr[o + 4] -= sp * dt;
       let x = arr[o], z = arr[o + 2];
       if (arr[o + 1] < 0 || Math.abs(x - cam.x) > 25 || Math.abs(z - cam.z) > 25) {
