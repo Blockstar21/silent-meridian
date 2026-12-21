@@ -71,7 +71,19 @@ function geos() {
   G.brow = new THREE.CapsuleGeometry(0.0055, 0.028, 4, 8);
   G.lip = sculpt(new THREE.TorusGeometry(0.018, 0.0055, 8, 20), (x, y, z) => [x * 1.15, y * 0.55, z * 0.6]);
   G.ear = sculpt(new THREE.SphereGeometry(0.018, 14, 10), (x, y, z) => [x * 0.4, y * 1.4, z * 0.85]);
-  G.hair = new THREE.SphereGeometry(0.104, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.42);
+  // hair: covers the crown and the back down to the nape, with a hairline that rises at the forehead and temples
+  G.hair = (() => {
+    const g = new THREE.SphereGeometry(0.104, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.6); const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const front = Math.max(0, Math.min(1, (z + 0.01) / 0.07)), side = Math.max(0, Math.min(1, (Math.abs(x) - 0.05) / 0.04)) * Math.max(0, Math.min(1, (z + 0.03) / 0.05));
+      const floor = -0.04 + front * 0.085 + side * 0.04 + (front > 0.6 ? Math.sin(x * 60) * 0.004 : 0);
+      if (y < floor) y = floor + (y - floor) * 0.08;
+      const puff = 1 + 0.06 * Math.max(0, y / 0.104) + 0.02 * Math.sin(x * 70 + z * 50);
+      p.setXYZ(i, x * puff, y * (1 + 0.04 * Math.max(0, y / 0.104)), z * puff);
+    }
+    g.computeVertexNormals(); return g;
+  })();
   G.helmet = sculpt(new THREE.SphereGeometry(0.128, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.53), (x, y, z) => [x * 0.98, y * 1.06, z * 1.08]);
   G.helmetRim = sculpt(new THREE.TorusGeometry(0.127, 0.011, 8, 40), (x, y, z) => [x * 0.98, y, z * 1.08]);
   G.nvg = new THREE.CapsuleGeometry(0.014, 0.03, 4, 10);
