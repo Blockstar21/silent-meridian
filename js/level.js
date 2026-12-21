@@ -164,6 +164,12 @@ export class Level {
       // roof vents
       for (let i = -1; i <= 1; i += 2) { const vx = x + i * w * 0.25; this.mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.6, 16), this.mats.metal, vx, h + rise + 0.45, z, 0, true); this.mesh(new THREE.SphereGeometry(0.3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), this.mats.metal, vx, h + rise + 0.72, z, 0, false); }
       if (this.mission.snow) { const sn = new THREE.Mesh(new THREE.ExtrudeGeometry(shp, { depth: w + ov * 2 - 0.2, bevelEnabled: false, curveSegments: 16 }), this.mats.snowCap); sn.geometry.translate(0, 0, -(w + ov * 2 - 0.2) / 2); sn.geometry.rotateY(Math.PI / 2); sn.scale.set(1, 1, 0.98); sn.position.set(x, h + 0.47, z); this.add(sn, false); }
+      if (this.mission.snow) { // icicles hanging from both eaves
+        const ic = new THREE.ConeGeometry(0.035, 1, 6); ic.rotateX(Math.PI); ic.translate(0, -0.5, 0);
+        const im = new THREE.InstancedMesh(ic, new THREE.MeshStandardMaterial({ color: '#dff3ff', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.85 }), 160); let n = 0; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+        for (const sz of [-1, 1]) for (let t = -w / 2 - ov + 0.2; t < w / 2 + ov - 0.2 && n < 160; t += 0.28 + Math.random() * 0.25) { const len = 0.08 + Math.pow(Math.random(), 2) * 0.45; sc.set(1, len, 1); m4.compose(new THREE.Vector3(x + t, h + 0.34, z + sz * (d / 2 + ov - 0.05)), q, sc); im.setMatrixAt(n++, m4); }
+        im.count = n; this.root.add(im);
+      }
     }
     // windows with frames and sills on the long sides
     const winM = this.mission.night ? this.mats.glowWin : this.mats.glass;
