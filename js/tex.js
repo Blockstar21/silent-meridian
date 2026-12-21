@@ -81,6 +81,11 @@ export const tex = {
     g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8);
     for (let i = 0; i < 10; i++) { const x = rnd(0, w), y = rnd(0, 30), l = rnd(30, 120); const gr = g.createLinearGradient(0, y, 0, y + l); gr.addColorStop(0, 'rgba(110,55,25,.35)'); gr.addColorStop(1, 'rgba(110,55,25,0)'); g.fillStyle = gr; g.fillRect(x, y, rnd(1.5, 4), l); }
     blotch(g, w, h, 8, 'rgba(0,0,0,1)', 10, 40, 0.05);
+    // road grime splashed up the bottom, rust on the corner posts and a few dents catching dirt
+    const bg = g.createLinearGradient(0, h * 0.7, 0, h); bg.addColorStop(0, 'rgba(60,45,30,0)'); bg.addColorStop(1, 'rgba(60,45,30,.45)'); g.fillStyle = bg; g.fillRect(0, h * 0.7, w, h * 0.3);
+    for (const x of [0, w - 10]) { const rg = g.createLinearGradient(x, 0, x + 10, 0); rg.addColorStop(0, 'rgba(120,58,22,.45)'); rg.addColorStop(1, 'rgba(120,58,22,0)'); g.fillStyle = rg; g.fillRect(x, 0, 10, h); }
+    for (let i = 0; i < 14; i++) { const x = rnd(0, w), y = rnd(h * 0.2, h * 0.9); g.fillStyle = 'rgba(70,40,20,.18)'; g.beginPath(); g.ellipse(x, y, rnd(3, 10), rnd(2, 6), rnd(0, 3), 0, Math.PI * 2); g.fill(); }
+    speckle(g, w, h, 900, ['#5a3a1e', '#2a2018'], 1.6);
   }),
   glow: (hex, name) => make('glow' + name, 64, 64, (g, w, h) => {
     const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, hex); gr.addColorStop(0.25, hex.replace(/,1\)$/, ',.45)')); gr.addColorStop(1, 'rgba(0,0,0,0)');

@@ -432,7 +432,7 @@ export class Level {
     }
     if (kind === 'rain') {
       // splash rings that pop up on the ground around the player
-      const rg = new THREE.RingGeometry(0.03, 0.06, 14); rg.rotateX(-Math.PI / 2);
+      const rg = new THREE.RingGeometry(0.04, 0.055, 16); rg.rotateX(-Math.PI / 2);
       this.splashes = [];
       for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xb8cbdc, transparent: true, opacity: 0, depthWrite: false })); m.userData.t = Math.random(); m.position.y = 0.03; this.scene.add(m); this.splashes.push(m); }
     } else if (kind === 'snow') {
@@ -451,7 +451,7 @@ export class Level {
     if (this.splashes) for (const sp of this.splashes) {
       sp.userData.t += dt * 3.2;
       if (sp.userData.t >= 1) { sp.userData.t = 0; const a = Math.random() * 6.28, r = 1 + Math.random() * 13; sp.position.x = cam.x + Math.cos(a) * r; sp.position.z = cam.z + Math.sin(a) * r; sp.position.y = (this.world.groundAt ? this.world.groundAt(sp.position.x, sp.position.z) : 0) + 0.03; }
-      const k = sp.userData.t; sp.scale.setScalar(1 + k * 3.5); sp.material.opacity = (1 - k) * (1 - k) * 0.3;
+      const k = sp.userData.t; sp.scale.setScalar(1 + k * 3.5); sp.material.opacity = (1 - k) * (1 - k) * 0.16;
     }
     if (this.drift) {
       const a = this.drift.geometry.attributes.position, arr = a.array, ws = 2 + w.gust * 9;
