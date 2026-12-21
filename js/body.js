@@ -56,6 +56,18 @@ function geos() {
     if (z > 0.04 && Math.abs(x) < 0.05 && y > -0.03 && y < 0.03) z -= 0.006; // eye sockets
     return [x, y, z];
   });
+  { // soft shading baked into the head: eye sockets, under the brow ridge, beside the nose, under the jaw
+    const p = G.head.attributes.position, c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i); let k = 1;
+      if (z > 0.03) { for (const ex of [-0.033, 0.033]) { const d = Math.hypot(x - ex, (y - 0.014) * 1.3); k -= 0.2 * Math.max(0, 1 - d / 0.03); } }
+      if (z > 0.05 && Math.abs(x) < 0.03 && y < 0.0 && y > -0.045) k -= 0.08 * (1 - Math.abs(x) / 0.03);
+      if (y < -0.08) k -= 0.18 * Math.min(1, (-0.08 - y) / 0.04);
+      if (z > 0.03 && Math.abs(x) > 0.045 && y < 0.0 && y > -0.07) k += 0.05; // cheekbones catch light
+      k = Math.max(0.62, Math.min(1.05, k)); c[i * 3] = k; c[i * 3 + 1] = k * 0.985; c[i * 3 + 2] = k * 0.97;
+    }
+    G.head.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  }
   G.nose = lathe([[0.001, 0.0], [0.012, 0.004], [0.014, 0.016], [0.01, 0.03], [0.005, 0.045], [0.001, 0.05]], 12, (x, y, z) => [x * 0.9, y, z * 0.75]);
   G.eye = new THREE.SphereGeometry(0.0115, 16, 12);
   G.noseBridge = new THREE.CapsuleGeometry(0.0085, 0.022, 4, 10);
@@ -214,7 +226,7 @@ export function buildHuman(styleName, seed, flashTex) {
   // head
   const head = new THREE.Group(); head.position.y = 0.73; torso.add(head);
   const face = new THREE.Group(); face.position.set(0, 0.0, 0.0); head.add(face);
-  M(g.head, skin, face);
+  const headSkin = skin.clone(); headSkin.vertexColors = true; M(g.head, headSkin, face);
   if (st.head !== 'balaclava') {
     const br = M(g.noseBridge, skin, face, 0, 0.0, 0.1); br.rotation.x = 0.35;
     M(g.noseTip, skin, face, 0, -0.02, 0.109).scale.set(1.1, 0.9, 1);
