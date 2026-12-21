@@ -233,8 +233,9 @@ export class Level {
     this.world.box(x, z, s * 1.05, s * 1.05, h);
   }
   barrel(x, z, col = '#2f6f8f') {
-    const m = M(col, { roughness: 0.45, metalness: 0.4 });
-    const b = this.mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.0, 20), m, x, 0.5, z);
+    const m = M('#ffffff', { map: tex.grime(col, 'b' + col), roughness: 0.5, metalness: 0.35 });
+    const b = this.mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.0, 24), m, x, 0.5, z);
+    const lid = this.mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.02, 24), M(col, { roughness: 0.4, metalness: 0.45 }), x, 1.005, z, 0, false); const bung = this.mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 10), M('#2a2d30', { metalness: 0.6 }), x + 0.18, 1.02, z + 0.05, 0, false);
     for (const y of [0.2, 0.8]) { const r = this.mesh(new THREE.TorusGeometry(0.355, 0.025, 6, 20), m, x, y, z); r.rotation.x = Math.PI / 2; }
     if (this.mission.snow) this.mesh(new THREE.CylinderGeometry(0.33, 0.35, 0.06, 20), this.mats.snowCap, x, 1.02, z, 0, false);
     this.world.circle(x, z, 0.38, 1.0);
