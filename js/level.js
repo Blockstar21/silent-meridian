@@ -1107,6 +1107,15 @@ function buildGardens(L, diff) {
   L.world.box(51, 0, 2, 120, 1.2, 0, { see: false, ray: false }); L.world.box(56, 0, 6, 120, 3, 0, { ray: false, see: false });
   { const pw = L.mats.wood; for (let i = 0; i < 14; i++) L.mesh(L.geo.rb(3, 0.12, 0.9, 0.04), pw, 54.5 + 0.0, 0.25, -30 + i * 1.0); for (let i = 0; i < 8; i++) L.mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.6, 8), pw, 53 + (i % 2) * 3, -0.2, -30 + Math.floor(i / 2) * 4); }
   { const boat = new THREE.Group(); boat.position.set(58.5, -0.45, -24); L.root.add(boat); const hull = new THREE.Mesh(new THREE.CapsuleGeometry(0.9, 4.2, 6, 16), M('#f1ece2', { roughness: 0.25 })); hull.rotation.x = Math.PI / 2; hull.scale.set(1, 1, 0.55); boat.add(hull); const deck = new THREE.Mesh(new RoundedBoxGeometry(1.4, 0.1, 3.6, 3, 0.04), L.mats.wood); deck.position.y = 0.42; boat.add(deck); const ws = new THREE.Mesh(new RoundedBoxGeometry(1.3, 0.5, 0.1, 3, 0.04), M('#1a2630', { roughness: 0.05, metalness: 0.7, transparent: true, opacity: 0.7 })); ws.position.set(0, 0.7, 0.6); ws.rotation.x = -0.4; boat.add(ws); L.anim.push(() => { boat.position.y = -0.45 + Math.sin(performance.now() * 0.0011) * 0.05; }); }
+  { // pier posts with rope rails and two lanterns, and lanterns hung in the gazebo
+    const pw = L.mats.wood, rope = M('#b9a57a', { roughness: 0.9 });
+    for (let i = 0; i < 5; i++) for (const px of [53.1, 55.9]) { L.mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.1, 8), pw, px, 0.8, -30 + i * 3.3, 0, false); }
+    for (const px of [53.1, 55.9]) { const c = new THREE.CatmullRomCurve3([0, 1, 2, 3, 4].map(i => new THREE.Vector3(px, 1.3 - (i % 2) * 0.12, -30 + i * 3.3))); L.root.add(new THREE.Mesh(new THREE.TubeGeometry(c, 40, 0.02, 5), rope)); }
+    for (const pz of [-29.5, -18]) { const pole = L.mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.6, 8), M('#2a2420'), 55.9, 1.6, pz, 0, false); const lan = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), new THREE.MeshStandardMaterial({ color: '#ffe2b0', emissive: '#ffb860', emissiveIntensity: 2.2 })); lan.scale.y = 1.3; lan.position.set(55.9, 2.95, pz); L.root.add(lan); }
+    const paper = new THREE.MeshStandardMaterial({ color: '#ffd9a8', emissive: '#ff9a4a', emissiveIntensity: 1.6, roughness: 0.8 });
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; const lp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), paper); lp.scale.y = 1.25; lp.position.set(34 + Math.cos(a) * 2.4, 3.1, 22 + Math.sin(a) * 2.4); L.root.add(lp); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.4, 4), M('#222')); st.position.set(lp.position.x, 3.5, lp.position.z); L.root.add(st); }
+    const gl = new THREE.PointLight(0xffa860, 6, 8, 2); gl.position.set(34, 2.8, 22); L.root.add(gl);
+  }
   // the villa: a long house with a terrace, and the study pavilion and boathouse
   const plaster = M('#ffffff', { map: tex.concrete(), color: '#efe2c8', roughness: 0.85 });
   L.building(0, -40, 34, 12, 6.5, plaster, '#8a3a26');
