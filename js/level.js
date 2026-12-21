@@ -1101,6 +1101,26 @@ function buildGardens(L, diff) {
   L.mesh(L.geo.rb(34, 0.4, 5, 0.15), M('#ffffff', { map: tex.paving(), roughness: 0.8 }), 0, 0.2, -31.5);
   for (let i = -4; i <= 4; i++) L.mesh(new THREE.CylinderGeometry(0.22, 0.26, 3.2, 14), M('#efe9dc', { roughness: 0.6 }), i * 3.8, 1.6, -29.5);
   L.mesh(L.geo.rb(34, 0.35, 0.8, 0.1), M('#efe9dc', { roughness: 0.6 }), 0, 3.3, -29.5);
+  { // villa detail: a stone balustrade on the terrace, shutters and lit windows, wall lanterns and a front door with steps
+    const stone = M('#efe9dc', { roughness: 0.6 });
+    const bal = new THREE.LatheGeometry([[0, 0], [0.07, 0], [0.07, 0.06], [0.04, 0.12], [0.075, 0.32], [0.045, 0.5], [0.06, 0.56], [0, 0.58]].map(q => new THREE.Vector2(q[0], q[1])), 12);
+    const inst = new THREE.InstancedMesh(bal, stone, 120); let n = 0; const m4 = new THREE.Matrix4();
+    for (let x = -16.5; x <= 16.5; x += 0.32) { if (Math.abs(x) < 1.8) continue; if (n >= 120) break; m4.makeTranslation(x, 0.4, -29.1); inst.setMatrixAt(n++, m4); }
+    inst.count = n; inst.castShadow = true; L.root.add(inst);
+    for (const sx of [-1, 1]) L.mesh(L.geo.rb(15, 0.12, 0.3, 0.05), stone, sx * 9.2, 1.0, -29.1);
+    for (let i = 0; i < 4; i++) L.mesh(L.geo.rb(4, 0.18, 0.7, 0.05), stone, 0, 0.09 + i * 0.1 - 0.0, -28.6 + i * -0.0 + (3 - i) * 0.35);
+    const shutM = M('#3f5a4a', { roughness: 0.7 }), winM = new THREE.MeshStandardMaterial({ color: '#2a2016', emissive: '#ffc47a', emissiveIntensity: 1.1, roughness: 0.3 });
+    for (let k = -14; k <= 14; k += 3.5) { if (Math.abs(k) < 2) continue; for (const yy of [1.7, 4.4]) {
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.4), winM); w.position.set(k, yy, -33.94); L.root.add(w);
+      const fr = L.mesh(L.geo.rb(1.2, 1.6, 0.08, 0.03), stone, k, yy, -33.98, 0, false); fr.scale.z = 0.6;
+      for (const sx of [-1, 1]) { const sh = L.mesh(L.geo.rb(0.5, 1.45, 0.06, 0.03), shutM, k + sx * 0.82, yy, -33.9, sx * 0.25, false); }
+    } }
+    const door = new THREE.Mesh(new RoundedBoxGeometry(1.8, 2.8, 0.12, 3, 0.05), M('#4a2e1e', { map: tex.wood(), roughness: 0.6 })); door.position.set(0, 1.5, -33.9); L.root.add(door);
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.1, 8, 24, Math.PI), stone); arch.position.set(0, 2.9, -33.85); L.root.add(arch);
+    for (const sx of [-1.6, 1.6]) { const lan = new THREE.Group(); lan.position.set(sx, 2.6, -33.6); L.root.add(lan);
+      lan.add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.35, 6), new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffcf7a', emissiveIntensity: 2 })));
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.16, 6), M('#1d1d1d', { metalness: 0.6, roughness: 0.4 })); cap.position.y = 0.25; lan.add(cap); }
+  }
   L.building(-34, 6, 8, 7, 3.6, plaster, '#8a3a26');
   L.building(44, -18, 8, 6, 3.4, M('#ffffff', { map: tex.wood(), color: '#9a7a5a', roughness: 0.85 }), '#3a4a42');
   // paths: a cross of paving around the fountain, and the gravel forecourt with the cars
