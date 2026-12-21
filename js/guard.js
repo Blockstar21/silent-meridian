@@ -74,7 +74,7 @@ export class Guard {
   get eye() { return tmpV.set(this.pos.x, this.pos.y + 1.62, this.pos.z); }
   hear(x, z, loud) {
     if (this.dead) return;
-    if (this.state === 'alert' && loud === 0) return;
+    if ((this.state === 'alert' || this.state === 'cover') && loud === 0) return;
     this.last.set(x, 0, z);
     if (loud >= 2) { this.setAlert(false); this.searchT = 10; }
     else if (this.state !== 'alert') { this.state = 'investigate'; this.searchT = 7; this.aware = Math.max(this.aware, 0.5); this.showMark('?'); }
@@ -86,7 +86,7 @@ export class Guard {
   }
   setAlert(seen) {
     const g = this.game;
-    if (this.state !== 'alert') {
+    if (this.state !== 'alert' && this.state !== 'cover') {
       sfxPlay.shout(this.pos.distanceTo(g.player.pos), g.panOf(this.pos), this.officer);
       this.showMark('!');
       this.fireT = [1.6, 1.0, 0.7][g.diff] + Math.random() * 0.6;
@@ -102,7 +102,7 @@ export class Guard {
         }
       }
     }
-    if (this.state !== 'alarmRun') this.state = 'alert';
+    if (this.state !== 'alarmRun' && this.state !== 'cover') { this.state = 'alert'; if (Math.random() < 0.4) this.wantCover = true; }
     this.aware = 1; this.alertT = 0;
   }
   damage(dmg, part, dir, attacker) {
@@ -111,10 +111,11 @@ export class Guard {
     this.hp -= dmg * mult;
     this.flinch = 0.35; this.flinchPart = part; this.flinchDir = dir.clone();
     if (part === 'leg') this.limp = 1.4;
+    if (!this.static) this.wantCover = true;
     if (part === 'arm') this.armHit = 0.9, this.fireT += 0.6;
     if (this.hp <= 0) { this.die(part, dir); return true; }
     sfxPlay.grunt(this.pos.distanceTo(this.game.player.pos));
-    if (this.state !== 'alert' && this.state !== 'alarmRun') { this.last.copy(this.game.player.pos); this.setAlert(true); }
+    if (this.state !== 'alert' && this.state !== 'alarmRun' && this.state !== 'cover') { this.last.copy(this.game.player.pos); this.setAlert(true); }
     return false;
   }
   die(part, dir) {
@@ -181,7 +182,7 @@ export class Guard {
     const diff = g.diff;
     const night = g.mission.night;
     const range = (night ? 19 : 28) * (1 + diff * 0.08) * (g.alarm.on ? 1.2 : 1);
-    const fov = this.state === 'alert' ? Math.PI : 0.95;
+    const fov = this.state === 'alert' || this.state === 'cover' ? Math.PI : 0.95;
     // ---- perception
     const d = p.alive && !(g.graceT > 0) ? this.canSeePlayer(range, fov) : 0;
     if (d) {
@@ -189,10 +190,10 @@ export class Guard {
       if (p.moving) vis *= p.sprint ? 1.35 : 1; else vis *= 0.75;
       if (night) vis *= g.world.lightAt(p.pos) ? 1.2 : 0.65;
       const rate = (0.8 + (1 - d / range) * 4) * vis * [0.6, 1, 1.3][diff];
-      if (this.state === 'alert' || this.state === 'alarmRun') { this.aware = 1; }
+      if (this.state === 'alert' || this.state === 'alarmRun' || this.state === 'cover') { this.aware = 1; }
       else { this.aware += dt * rate; if (this.aware > 0.35 && this.state === 'patrol') { this.state = 'investigate'; this.showMark('?'); this.searchT = 6; } this.last.copy(p.pos); }
       this.last.copy(p.pos); this.seeT = 0.5;
-      if (this.aware >= 1 && this.state !== 'alert' && this.state !== 'alarmRun') { this.setAlert(true); g.onSpotted(this); }
+      if (this.aware >= 1 && this.state !== 'alert' && this.state !== 'alarmRun' && this.state !== 'cover') { this.setAlert(true); g.onSpotted(this); }
     } else {
       this.seeT = (this.seeT || 0) - dt;
       if (this.state === 'patrol' || this.state === 'investigate') this.aware = Math.max(0, this.aware - dt * 0.12);
@@ -238,7 +239,22 @@ export class Guard {
         this.faceTo(pn.pos.x, pn.pos.z, dt); this.panelT += dt; this.speed = 0;
         if (this.panelT > 1.1) { g.triggerAlarm('A guard hit the alarm'); this.state = 'alert'; }
       } else walk = 2;
+    } else if (this.state === 'cover') {
+      // run to cover, then duck down and pop up to shoot in turns
+      const c = this.coverPt;
+      const distP = this.pos.distanceTo(p.pos);
+      if (!c || distP > 30 || (distP < 3.5)) { this.state = 'alert'; this.crouchK = 0; }
+      else if (this.pos.distanceTo(c) > 0.5 && !this.inCover) { this.moveTo(c.x, c.z, 3.8 * limpF, dt); walk = 2; }
+      else {
+        this.inCover = true; this.faceTo(p.pos.x, p.pos.z, dt, 5); this.coverT -= dt;
+        if (this.coverT <= 0) { this.peek = !this.peek; this.coverT = this.peek ? 1.6 + Math.random() * 1.4 : 1.4 + Math.random() * 1.6; if (this.peek && Math.random() < 0.3) this.side *= -1; }
+        if (this.peek) { if (seesNow) { this.fireT -= dt; if (this.fireT <= 0 && this.armHit <= 0) this.shoot(); } }
+        else this.fireT = Math.max(this.fireT, 0.35);
+        if (--this.coverChecks <= 0) { this.coverChecks = 30; if (seesNow && !this.peek && distP < 9) { this.state = 'alert'; this.inCover = false; } }
+      }
+      this.searchT = 10;
     } else if (this.state === 'alert') {
+      if (this.wantCover && !this.static && this.alertT > 0.3) { this.wantCover = false; const c = this.findCover(); if (c) { this.coverPt = c; this.state = 'cover'; this.inCover = false; this.peek = false; this.coverT = 1.5; this.coverChecks = 30; } }
       this.alertT += dt;
       if (seesNow) {
         this.faceTo(p.pos.x, p.pos.z, dt, 5);
@@ -264,9 +280,25 @@ export class Guard {
     this.pos.y = this.static ? this.pos.y : 0;
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
-    this.animate(dt, walk, this.state === 'alert' || this.state === 'alarmRun');
+    this.crouchK = (this.crouchK || 0) + ((this.state === 'cover' && this.inCover && !this.peek ? 1 : 0) - (this.crouchK || 0)) * Math.min(1, dt * 7);
+    this.animate(dt, walk, this.state === 'alert' || this.state === 'alarmRun' || this.state === 'cover');
     // footsteps
     if (this.speed > 0.5) { this.stepT -= dt * this.speed; if (this.stepT <= 0) { this.stepT = 1.3; const dd = this.pos.distanceTo(p.pos); if (dd < 14) sfxPlay.step(dd > 7, g.mission.snow); } }
+  }
+  findCover() {
+    const g = this.game, P = g.player.pos; let best = null, bd = 1e9;
+    const cand = [];
+    for (const b of g.world.boxes) { if (!b.see || b.y1 < 0.8 || b.y1 > 6 || b.y0 > 0.1) continue; const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2; cand.push([cx, cz, Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2]); }
+    for (const c of g.world.circles) { if (!c.see || c.y1 < 0.8 || c.r < 0.3) continue; cand.push([c.x, c.z, c.r]); }
+    for (const [cx, cz, hr] of cand) {
+      const dg = Math.hypot(cx - this.pos.x, cz - this.pos.z); if (dg > 13) continue;
+      let dx = cx - P.x, dz = cz - P.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+      const pt = new THREE.Vector3(cx + dx * (hr + 0.6), 0, cz + dz * (hr + 0.6));
+      const test = pt.clone(); g.world.collide(test, 0.3); if (test.distanceTo(pt) > 0.3) continue;
+      if (g.world.los(pt.x, 0.95, pt.z, P.x, 1.2, P.z)) continue; // must hide a crouched body
+      const score = dg + Math.abs(dl - 12) * 0.3; if (score < bd) { bd = score; best = pt; }
+    }
+    return best;
   }
   shoot() {
     const g = this.game, p = g.player, f = this.fig;
@@ -310,6 +342,11 @@ export class Guard {
     f.torso.rotation.x = 0.05 * a + (walk > 1.5 ? 0.14 : 0);
     f.head.rotation.y = this.headTurn();
     f.head.rotation.x = -0.05 * a - (walk > 1.5 ? 0.1 : 0);
+    if (this.crouchK > 0.01) { // crouched behind cover
+      const ck = this.crouchK;
+      f.hips.position.y -= 0.36 * ck; f.lL.th.rotation.x -= 1.25 * ck; f.lR.th.rotation.x -= 0.6 * ck;
+      f.lL.kn.rotation.x += 1.9 * ck; f.lR.kn.rotation.x += 1.25 * ck; f.torso.rotation.x += 0.25 * ck;
+    }
     // feet stay level with the ground
     f.lL.an.rotation.x = -(f.lL.th.rotation.x + f.lL.kn.rotation.x) * 0.9;
     f.lR.an.rotation.x = -(f.lR.th.rotation.x + f.lR.kn.rotation.x) * 0.9;

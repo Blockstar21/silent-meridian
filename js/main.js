@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic } from './audio.js';
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 12';
+const BUILD = 'Update 13';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -442,7 +442,7 @@ function updateHUD(dt) {
   $('scope').style.opacity = p.cur === 'whisper' && p.aimK > 0.6 && !isTouch ? 0 : 0;
   $('xh').style.opacity = p.aimK > 0.5 ? 0.5 : 1;
   const sus = game.guards.some(g => !g.dead && (g.state === 'investigate'));
-  const al = game.guards.some(g => !g.dead && g.state === 'alert' && g.seeT > 0);
+  const al = game.guards.some(g => !g.dead && (g.state === 'alert' || g.state === 'cover') && g.seeT > 0);
   $('detect').style.opacity = al ? 1 : sus ? 0.7 : 0; $('detect').textContent = al ? '!' : '?'; $('detect').style.color = al ? '#ff4b4b' : '#e8b04a';
   hudT -= dt; if (hudT <= 0) { hudT = 0.1; drawMini(); }
 }
@@ -458,9 +458,9 @@ function drawMini() {
   const scan = game.gadgets.scanT > 0;
   for (const g of game.guards) {
     if (g.dead) continue;
-    const vis = scan || g.state === 'alert' || g.pos.distanceTo(p.pos) < 9;
+    const vis = scan || g.state === 'alert' || g.state === 'cover' || g.pos.distanceTo(p.pos) < 9;
     if (!vis) continue;
-    c.fillStyle = g.state === 'alert' ? '#ff4b4b' : g.state === 'investigate' ? '#ffd25a' : '#ff9a8a';
+    c.fillStyle = g.state === 'alert' || g.state === 'cover' ? '#ff4b4b' : g.state === 'investigate' ? '#ffd25a' : '#ff9a8a';
     c.beginPath(); c.arc(tx(g.pos.x), tz(g.pos.z), 5, 0, 7); c.fill();
   }
   for (const cm of game.level.cams) if (!cm.broken && (scan || cm.pos.distanceTo(p.pos) < 18)) { c.fillStyle = cm.disabledT > 0 ? '#3080ff' : '#ff6040'; c.fillRect(tx(cm.pos.x) - 3, tz(cm.pos.z) - 3, 6, 6); }
