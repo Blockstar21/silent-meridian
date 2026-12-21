@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic } from './audio.js';
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 13';
+const BUILD = 'Update 14';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -88,6 +88,21 @@ function puff(pos, color, n = 6, size = 0.18, spd = 1.5) {
 }
 const decalGeo = new THREE.CircleGeometry(0.05, 10);
 const decalMat = new THREE.MeshBasicMaterial({ color: 0x15120f, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+const debGeo = new THREE.TetrahedronGeometry(0.018), debMat = new THREE.MeshStandardMaterial({ color: 0x6d6a66, roughness: 0.9 });
+function debris(pos, n) {
+  for (let i = 0; i < 4; i++) {
+    const m = new THREE.Mesh(debGeo, debMat); m.position.copy(pos).addScaledVector(n, 0.03); fxGroup().add(m);
+    const v = n.clone().multiplyScalar(1.5 + Math.random() * 1.5).add(new THREE.Vector3((Math.random() - 0.5) * 2, Math.random() * 1.5, (Math.random() - 0.5) * 2));
+    game.fx.push({ o: m, v, t: 0, life: 0.6, g: 9, grow: 0, solid: true });
+  }
+}
+function smoke(pos, n) {
+  for (let i = 0; i < n; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xb8b8b8, transparent: true, depthWrite: false, opacity: 0.35 }));
+    s.position.copy(pos); s.scale.setScalar(0.06); fxGroup().add(s);
+    game.fx.push({ o: s, v: new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.35 + Math.random() * 0.2, (Math.random() - 0.5) * 0.3), t: 0, life: 0.7, g: -0.2, grow: 2.2, a0: 0.35 });
+  }
+}
 function decal(point, normal) {
   const d = new THREE.Mesh(decalGeo, decalMat); d.position.copy(point).addScaledVector(normal, 0.01);
   d.lookAt(point.clone().add(normal)); fxGroup().add(d); game.decals.push(d);
@@ -134,8 +149,8 @@ function updateFx(dt) {
   for (let i = game.fx.length - 1; i >= 0; i--) {
     const f = game.fx[i]; f.t += dt;
     if (f.v) { f.v.y -= f.g * dt; f.o.position.addScaledVector(f.v, dt); f.o.scale.multiplyScalar(1 + f.grow * dt); }
-    f.o.material.opacity = Math.max(0, 1 - f.t / f.life);
-    if (f.t >= f.life) { f.o.parent && f.o.parent.remove(f.o); f.o.material.dispose(); if (f.line) f.o.geometry.dispose(); game.fx.splice(i, 1); }
+    if (!f.solid) f.o.material.opacity = Math.max(0, 1 - f.t / f.life) * (f.a0 || 1); else f.o.rotation.x += dt * 12;
+    if (f.t >= f.life) { f.o.parent && f.o.parent.remove(f.o); if (!f.solid) f.o.material.dispose(); if (f.line) f.o.geometry.dispose(); game.fx.splice(i, 1); }
   }
 }
 
@@ -268,7 +283,7 @@ function shoot(origin, dir, fromVR) {
     const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
     const snow = ud.surface === 'snow';
     puff(h.point.clone().addScaledVector(n, 0.05), snow ? 0xffffff : 0xb9b2a6, 5, snow ? 0.22 : 0.14, 1.3);
-    if (!snow) { puff(h.point, 0xffd27a, 3, 0.05, 4); decal(h.point, n); }
+    if (!snow) { puff(h.point, 0xffd27a, 4, 0.05, 4.5); decal(h.point, n); debris(h.point, n); }
     if (h.distance < 25) sfxPlay.ric(h.distance);
   }
 }
@@ -331,7 +346,7 @@ function update(dt) {
   // fire
   if (p.alive) {
     if (vrOn) { if (p.tryFire(inp.fire, inp.firePressed)) { const o = new THREE.Vector3(), q = new THREE.Quaternion(); vrMuzzle.getWorldPosition(o); vrGunRoot.getWorldQuaternion(q); shoot(o, new THREE.Vector3(0, 0, -1).applyQuaternion(q), true); vrPulse(); } }
-    else if (p.tryFire(inp.fire, inp.firePressed)) { const o = new THREE.Vector3(); camera.getWorldPosition(o); const d = new THREE.Vector3(); camera.getWorldDirection(d); shoot(o, d); rumble(p.cur === 'kestrel' ? 0.35 : 0.2, 60); }
+    else if (p.tryFire(inp.fire, inp.firePressed)) { const o = new THREE.Vector3(); camera.getWorldPosition(o); const d = new THREE.Vector3(); camera.getWorldDirection(d); shoot(o, d); rumble(p.cur === 'kestrel' ? 0.35 : 0.2, 60); const mz = new THREE.Vector3(); p.flash.getWorldPosition(mz); smoke(mz, p.cur === 'kestrel' ? 2 : 1); }
   }
   // zoom
   const fov = save.settings.fov * (1 - p.aimK * (p.cur === 'whisper' ? 0.45 : 0.3)) * (1 + p.sprintK * 0.07);
@@ -440,7 +455,7 @@ function updateHUD(dt) {
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').style.opacity = 0; }
   game.dmgFlash = Math.max(0, (game.dmgFlash || 0) - dt * 2.5); $('dmg').style.opacity = game.dmgFlash * 0.8;
   $('scope').style.opacity = p.cur === 'whisper' && p.aimK > 0.6 && !isTouch ? 0 : 0;
-  $('xh').style.opacity = p.aimK > 0.5 ? 0.5 : 1;
+  $('xh').style.opacity = p.aimK > 0.85 ? 0 : p.aimK > 0.4 ? 0.4 : 1;
   const sus = game.guards.some(g => !g.dead && (g.state === 'investigate'));
   const al = game.guards.some(g => !g.dead && (g.state === 'alert' || g.state === 'cover') && g.seeT > 0);
   $('detect').style.opacity = al ? 1 : sus ? 0.7 : 0; $('detect').textContent = al ? '!' : '?'; $('detect').style.color = al ? '#ff4b4b' : '#e8b04a';

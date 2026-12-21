@@ -46,7 +46,7 @@ function buildPistol(gold) {
   const mag = new THREE.Mesh(rb(0.026, 0.014, 0.04, 0.005), M('#3a3e44', { metalness: 0.5, roughness: 0.4 })); mag.position.set(0, -0.103, -0.07); mag.rotation.x = -0.25; g.add(mag);
   const guard = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 14, Math.PI), frameM); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.005, 0.0); g.add(guard);
   const trig = new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.012, 2, 6), M('#555a60', { metalness: 0.7 })); trig.position.set(0, -0.006, -0.002); trig.rotation.x = 0.3; g.add(trig);
-  const hammer = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), frameM); hammer.position.set(0, 0.045, -0.1); slide.add(hammer);
+  const hammer = new THREE.Mesh(new THREE.SphereGeometry(0.005, 8, 6), frameM); hammer.position.set(0, 0.028, -0.1); slide.add(hammer);
   const sup = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.17, 24), M('#15171a', { roughness: 0.35, metalness: 0.6 })); sup.rotation.x = Math.PI / 2; sup.position.set(0, 0.036, 0.18); g.add(sup);
   for (const z of [0.105, 0.255]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0195, 0.003, 6, 18), M('#3a3f45', { metalness: 0.7 })); r.position.set(0, 0.036, z); g.add(r); }
   const knurl = new THREE.Mesh(new THREE.CylinderGeometry(0.0196, 0.0196, 0.05, 24, 1, true), M('#24282d', { metalness: 0.6, roughness: 0.6 })); knurl.rotation.x = Math.PI / 2; knurl.position.set(0, 0.036, 0.16); g.add(knurl);
@@ -205,8 +205,8 @@ export class Player {
     const sw = this.swapT > 0 ? this.swapT / 0.35 : 0;
     const bx = Math.sin(this.bob) * 0.012 * (1 - a), by = Math.abs(Math.cos(this.bob)) * 0.01 * (1 - a);
     const pist = this.cur === 'whisper';
-    const hx = (pist ? 0.14 : 0.14) * (1 - a), hy = (pist ? -0.15 : -0.16) * (1 - a) + (pist ? -0.093 : -0.112) * a;
-    this.gunHolder.position.set(hx + bx + this.swayX * 0.6, hy + by - this.swayY * 0.5 - rl * 0.12 - sw * 0.2 - (this.sprint ? 0.05 : 0), -0.42 + this.kick * 0.05 + a * 0.08);
+    const hx = (pist ? 0.14 : 0.14) * (1 - a), hy = (pist ? -0.15 : -0.16) * (1 - a) + (pist ? -0.0585 : -0.0955) * a; // aimed: the sights sit exactly on screen centre
+    this.gunHolder.position.set(hx + bx + this.swayX * 0.6, hy + by - this.swayY * 0.5 - rl * 0.12 - sw * 0.2 - (this.sprint ? 0.05 : 0), -0.42 + this.kick * 0.05 + a * 0.04);
     this.gunHolder.rotation.set(this.kick * 0.18 + rl * 0.7 - (this.sprint ? 0.4 : 0) - 0.04 * (1 - a), (this.sprint ? 0.5 : 0) - 0.07 * (1 - a) + this.swayX * 0.8, rl * 0.5 - this.swayX * 0.6);
   }
 }
