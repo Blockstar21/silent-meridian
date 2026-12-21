@@ -921,7 +921,7 @@ function mesa(L, x, z, r, h, seed) {
 }
 function haulTruck(L, x, z, ry, label) {
   const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = ry; L.root.add(t);
-  const yel = M('#d8a22a', { roughness: 0.5, metalness: 0.25 }), dk = M('#26292d', { roughness: 0.6, metalness: 0.4 }), dust = M('#8a6a48', { roughness: 0.95 });
+  const yel = M('#ffffff', { map: tex.grime('#d8a22a', 'ht'), roughness: 0.6, metalness: 0.2 }), dk = M('#26292d', { roughness: 0.6, metalness: 0.4 }), dust = M('#ffffff', { map: tex.sand(), color: '#9a7a55', roughness: 0.95 });
   const bed = new THREE.Mesh(L.geo.rb(3.6, 1.8, 5.2, 0.35), yel); bed.position.set(0, 2.6, -0.9); bed.rotation.x = 0.05; t.add(bed);
   const load = new THREE.Mesh(new THREE.SphereGeometry(1.7, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), dust); load.scale.set(1, 0.45, 1.45); load.position.set(0, 3.45, -0.9); t.add(load);
   const cab = new THREE.Mesh(L.geo.rb(1.6, 1.4, 1.6, 0.3), yel); cab.position.set(-0.9, 3.1, 2.4); t.add(cab);
@@ -975,7 +975,7 @@ function buildQuarry(L, diff) {
     const a = new THREE.Vector3(-30, 0.8, -6), b = new THREE.Vector3(-8, 9, -24), d = b.clone().sub(a), len = d.length();
     const bg = new THREE.Mesh(L.geo.rb(1.4, 0.25, len, 0.08), belt); bg.position.copy(a).add(b).multiplyScalar(0.5); bg.lookAt(b); bg.castShadow = true; L.root.add(bg);
     for (let i = 1; i < 6; i++) { const p = a.clone().lerp(b, i / 6); for (const s of [-0.6, 0.6]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, p.y, 8), dk); const off = new THREE.Vector3(s, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(d.x, d.z)); leg.position.set(p.x + off.x, p.y / 2, p.z + off.z); leg.castShadow = true; L.root.add(leg); } }
-    const crusher = new THREE.Mesh(L.geo.rb(5, 5, 5, 0.5), M('#6d7a84', { map: tex.metal(), metalness: 0.5, roughness: 0.5 })); crusher.position.set(-6, 6, -26); crusher.castShadow = true; L.root.add(crusher);
+    const crusher = new THREE.Mesh(L.geo.rb(5, 5, 5, 0.5), M('#ffffff', { map: tex.grime('#6d7a84', 'cr'), metalness: 0.4, roughness: 0.6 })); crusher.position.set(-6, 6, -26); crusher.castShadow = true; L.root.add(crusher);
     const hop = new THREE.Mesh(new THREE.CylinderGeometry(3, 1.2, 3, 4, 1, true), M('#59646d', { metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide })); hop.rotation.y = Math.PI / 4; hop.position.set(-6, 10, -26); L.root.add(hop);
     for (const [lx, lz] of [[-8, -28], [-4, -28], [-8, -24], [-4, -24]]) L.mesh(new THREE.CylinderGeometry(0.2, 0.25, 3.5, 10), dk, lx, 1.75, lz);
     L.world.box(-6, -26, 5.5, 5.5, 8);

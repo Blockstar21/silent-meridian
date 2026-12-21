@@ -25,6 +25,12 @@ function make(name, w, h, draw, rep = [1, 1], srgb = true) {
   cache[name] = t; return t;
 }
 export const tex = {
+  grime: (base, key) => make('grime' + key, 256, 256, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(90,60,35,0)'); gr.addColorStop(0.65, 'rgba(110,75,45,0.25)'); gr.addColorStop(1, 'rgba(90,60,35,0.7)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { const x = rnd(0, w), y = rnd(0, h * 0.6), l = rnd(20, 90); const sg = g.createLinearGradient(x, y, x, y + l); sg.addColorStop(0, 'rgba(120,60,25,0.35)'); sg.addColorStop(1, 'rgba(120,60,25,0)'); g.fillStyle = sg; g.fillRect(x, y, rnd(1, 3), l); }
+    blotch(g, w, h, 30, 'rgba(80,55,35,1)', 6, 30, 0.25); speckle(g, w, h, 1500, ['#3a2a1a', '#d8c8a8'], 2);
+  }, [1, 1], true),
   sand: () => make('sand', 512, 512, (g, w, h) => {
     g.fillStyle = '#c9a678'; g.fillRect(0, 0, w, h);
     blotch(g, w, h, 70, '#a8845a', 20, 90, 0.2); blotch(g, w, h, 50, '#e2c49a', 20, 80, 0.22);
