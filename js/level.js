@@ -230,7 +230,8 @@ export class Level {
   }
   container(x, z, alongX, col, stack = 1, opts = {}) {
     const w = alongX ? 6 : 2.45, d = alongX ? 2.45 : 6, h = 2.6;
-    const m = M(col, { map: tex.ribs(), roughness: 0.55, metalness: 0.35 });
+    const ct = tex.container().clone(); ct.needsUpdate = true; ct.repeat.set(alongX ? 3 : 1.2, 1);
+    const m = M(col, { map: ct, roughness: 0.5, metalness: 0.35 });
     for (let i = 0; i < stack; i++) {
       const c = this.mesh(this.geo.rb(w, h, d, 0.06), m, x, h / 2 + i * h, z);
       // corner castings and door bars
@@ -320,6 +321,10 @@ export class Level {
     this.world.circle(x, z, 0.15, h, 0, { see: false });
     if (light && this.mission.night) {
       const pl = new THREE.PointLight(0xffc27a, 40, 16, 2); pl.position.set(x + 0.7, h - 0.4, z); this.root.add(pl);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.glow('rgba(255,205,130,1)', 'lamp'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85 }));
+      halo.position.set(x + 0.7, h - 0.15, z); halo.scale.setScalar(2.6); this.root.add(halo);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, h - 0.3, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0.045, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      cone.position.set(x + 0.7, (h - 0.3) / 2, z); this.root.add(cone);
       this.world.lamps.push({ x, z, r: 8 });
       // light pool
       const pool = new THREE.Mesh(new THREE.CircleGeometry(4.5, 24), new THREE.MeshBasicMaterial({ color: 0xffb860, transparent: true, opacity: 0.08, depthWrite: false }));

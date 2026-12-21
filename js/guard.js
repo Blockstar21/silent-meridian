@@ -61,6 +61,14 @@ export class Guard {
     this.seenBodies = new Set(); this.markT = 0;
     this.lookT = 0; this.lookYaw = this.yaw;
     this.fig.hit.forEach(h => { h.userData.guard = this; });
+    if (game.mission && game.mission.night) {
+      // a weapon light with a visible beam in the rain
+      const beamG = new THREE.ConeGeometry(1.1, 7, 20, 1, true); beamG.translate(0, -3.5, 0); beamG.rotateX(-Math.PI / 2);
+      const beam = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: 0xfff1cc, transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      beam.position.set(0.035, -0.02, 0.32); this.fig.gun.add(beam); this.beam = beam;
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.018, 14), new THREE.MeshBasicMaterial({ color: 0xfff6dd })); lens.position.set(0.035, -0.02, 0.322); this.fig.gun.add(lens);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.09, 12), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.4, metalness: 0.5 })); body.rotation.x = Math.PI / 2; body.position.set(0.035, -0.02, 0.27); this.fig.gun.add(body);
+    }
     this.stepT = 0;
   }
   get eye() { return tmpV.set(this.pos.x, this.pos.y + 1.62, this.pos.z); }
@@ -117,7 +125,7 @@ export class Guard {
     sfxPlay.grunt(this.pos.distanceTo(this.game.player.pos));
     setTimeout(() => sfxPlay.thud(this.pos.distanceTo(this.game.player.pos)), 550);
     // the rifle slips out of their hands and clatters to the ground
-    const gun = this.fig.gun; this.fig.flash.visible = false;
+    const gun = this.fig.gun; this.fig.flash.visible = false; if (this.beam) this.beam.visible = false;
     if (this.game.scene) {
       this.game.scene.attach(gun);
       const side = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).multiplyScalar((Math.random() - 0.5) * 1.6);

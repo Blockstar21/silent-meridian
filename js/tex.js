@@ -51,6 +51,17 @@ export const tex = {
     for (let x = 0; x < w; x += 16) { const gr = g.createLinearGradient(x, 0, x + 16, 0); gr.addColorStop(0, '#9a9a9a'); gr.addColorStop(0.3, '#ffffff'); gr.addColorStop(0.7, '#d8d8d8'); gr.addColorStop(1, '#808080'); g.fillStyle = gr; g.fillRect(x, 0, 16, h); }
     blotch(g, w, h, 25, '#5a3b22', 5, 30, 0.25); speckle(g, w, h, 1200, ['#444', '#fff'], 1.5);
   }),
+  container: () => make('container', 256, 256, (g, w, h) => {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 21) { const gr = g.createLinearGradient(x, 0, x + 21, 0); gr.addColorStop(0, '#b9b9b9'); gr.addColorStop(0.18, '#f4f4f4'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(0.62, '#dcdcdc'); gr.addColorStop(0.82, '#c9c9c9'); gr.addColorStop(1, '#a8a8a8'); g.fillStyle = gr; g.fillRect(x, 8, 21, h - 16); }
+    g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8);
+    for (let i = 0; i < 10; i++) { const x = rnd(0, w), y = rnd(0, 30), l = rnd(30, 120); const gr = g.createLinearGradient(0, y, 0, y + l); gr.addColorStop(0, 'rgba(110,55,25,.35)'); gr.addColorStop(1, 'rgba(110,55,25,0)'); g.fillStyle = gr; g.fillRect(x, y, rnd(1.5, 4), l); }
+    blotch(g, w, h, 8, 'rgba(0,0,0,1)', 10, 40, 0.05);
+  }),
+  glow: (hex, name) => make('glow' + name, 64, 64, (g, w, h) => {
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, hex); gr.addColorStop(0.25, hex.replace(/,1\)$/, ',.45)')); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  }),
   asphalt: () => make('asphalt', 512, 512, (g, w, h) => {
     g.fillStyle = '#2a2e33'; g.fillRect(0, 0, w, h);
     speckle(g, w, h, 9000, ['#50565d', '#15181b', '#6b7178'], 2.2);
