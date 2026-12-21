@@ -945,6 +945,11 @@ function buildQuarry(L, diff) {
   L.mountains(14, 120, 180, false);
   // distant ranges warmed by the low sun
   L.root.children.filter(o => o.isMesh && o.material && o.material.vertexColors && o.position.length() > 100).forEach(o => { o.material = o.material.clone(); o.material.color = new THREE.Color('#e0a070'); });
+  { // warm haze hanging low over the canyon floor at sunset
+    const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'); const gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,190,130,0)'); gr.addColorStop(0.6, 'rgba(255,180,120,0.35)'); gr.addColorStop(1, 'rgba(255,170,110,0.6)'); x.fillStyle = gr; x.fillRect(0, 0, 4, 128);
+    const hz = new THREE.Mesh(new THREE.CylinderGeometry(95, 95, 26, 48, 1, true), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, side: THREE.BackSide, fog: false }));
+    hz.position.y = 11; hz.renderOrder = 1; L.root.add(hz);
+  }
   // buttes ringing the quarry
   [[-50, -46, 9, 18], [-56, 4, 7, 14], [-46, 44, 8, 11], [52, -48, 10, 22], [56, 10, 7, 13], [56, 58, 6, 14], [0, -60, 12, 20], [-24, -56, 7, 15], [28, -58, 8, 18], [16, 58, 7, 10]].forEach((m, i) => mesa(L, m[0], m[1], m[2], m[3], i * 1.7));
   // the cut face: stepped benches on the north side of the pit
