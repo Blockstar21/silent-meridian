@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic, setAmbience, updateAmbience }
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 21';
+const BUILD = 'Update 22';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -162,13 +162,18 @@ function environment() {
   envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
   return envTex;
 }
-function skyDome(scene, night, sunDir) {
-  const top = night ? new THREE.Color(0x050b16) : new THREE.Color(0x6f95c2);
-  const hor = night ? new THREE.Color(0x1a2a3e) : new THREE.Color(0xd5e0ea);
-  const sunC = night ? new THREE.Color(0xa9c2e8) : new THREE.Color(0xfff2d6);
+const SKIES = {
+  dusk: { top: 0x3b5584, hor: 0xf0a868, sun: 0xffc286, fog: 0xd9a57c, hemi: [0xffd6ae, 0x6b4a34, 0.95], light: [0xffb878, 2.6], pos: [-70, 16, -45], env: 0.5, exp: 1.08, stars: 0 },
+  twilight: { top: 0x121a3a, hor: 0x7a5576, sun: 0xd8b8ff, fog: 0x2a2744, hemi: [0x9aa0d8, 0x2a2018, 1.25], light: [0xc8b8ff, 1.1], pos: [40, 30, -50], env: 0.18, exp: 1.25, stars: 1 }
+};
+function skyDome(scene, night, sunDir, preset) {
+  const P = preset && SKIES[preset];
+  const top = new THREE.Color(P ? P.top : night ? 0x050b16 : 0x6f95c2);
+  const hor = new THREE.Color(P ? P.hor : night ? 0x1a2a3e : 0xd5e0ea);
+  const sunC = new THREE.Color(P ? P.sun : night ? 0xa9c2e8 : 0xfff2d6);
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: top }, hor: { value: hor }, sunC: { value: sunC }, sunDir: { value: sunDir.clone().normalize() }, night: { value: night ? 1 : 0 } },
+    uniforms: { top: { value: top }, hor: { value: hor }, sunC: { value: sunC }, sunDir: { value: sunDir.clone().normalize() }, night: { value: (P ? P.stars : night) ? 1 : 0 } },
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 sunC; uniform vec3 sunDir; uniform float night; varying vec3 vD;
       float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164))) * 43758.5453); }
@@ -205,8 +210,15 @@ function startMission(mi, diff, vr = false) { clearHeld();
     scene.add(new THREE.HemisphereLight(0xe4ecf5, 0x8a96a3, 1.0));
     var sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.position.set(40, 60, 25);
   }
-  scene.environment = environment(); scene.environmentIntensity = m.night ? 0.1 : 0.55;
-  game.dome = skyDome(scene, m.night, sun.position);
+  const SP = m.sky && SKIES[m.sky];
+  if (SP) { // a preset sky: sunset over the desert, or twilight in the gardens
+    scene.children.filter(o => o.isHemisphereLight).forEach(o => scene.remove(o));
+    scene.fog = m.night ? new THREE.FogExp2(SP.fog, 0.012) : new THREE.Fog(SP.fog, 40, 210);
+    scene.add(new THREE.HemisphereLight(SP.hemi[0], SP.hemi[1], SP.hemi[2]));
+    sun.color.set(SP.light[0]); sun.intensity = SP.light[1]; sun.position.set(...SP.pos);
+  }
+  scene.environment = environment(); scene.environmentIntensity = SP ? SP.env : m.night ? 0.1 : 0.55;
+  game.dome = skyDome(scene, m.night, sun.position, m.sky);
   scene.background = null;
   sun.castShadow = true; const sz = lowEnd ? 1024 : 2048; sun.shadow.mapSize.set(sz, sz);
   const sc = sun.shadow.camera; sc.left = sc.bottom = -35; sc.right = sc.top = 35; sc.near = 1; sc.far = 160; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
@@ -220,11 +232,11 @@ function startMission(mi, diff, vr = false) { clearHeld();
   game.stats = { shots: 0, hits: 0, kills: 0, heads: 0, alarms: 0, spotted: 0, time: 0 };
   game.gadgets = { emp: 2, scanT: 0, scanCd: 0 }; game.fx = []; game.decals = []; game.t = 0; game.godT = 1.5; game.graceT = [9, 6, 4][diff];
   game.running = true; game.paused = false; game.ended = false; game.useSpot = null;
-  renderer.toneMappingExposure = m.night ? 1.2 : 1.05;
+  renderer.toneMappingExposure = m.sky && SKIES[m.sky] ? SKIES[m.sky].exp : m.night ? 1.2 : 1.05;
   camera.fov = save.settings.fov; camera.updateProjectionMatrix();
   showScreen(null); $('hud').classList.remove('hide');
   if (isTouch && !vr) $('touch').classList.remove('hide');
-  setMusic(true, false); setAmbience(m.night ? 'rain' : 'snow');
+  setMusic(true, false); setAmbience(m.weather || (m.night ? 'rain' : 'snow'));
   updateObjLine(); toast(m.name, 2.5);
   checkRotate();
   if (vr) enterVR();
@@ -644,7 +656,8 @@ function renderBrief() {
   $('bTag').textContent = `Mission ${selM + 1} · ${m.place} · ${DIFFS[selD].name}`;
   $('bTitle').textContent = m.name; $('bText').textContent = m.brief;
   // build objective list text without building the level
-  const list = { whiteout: [['Take all three uplinks offline', 0], ['Download the relay logs in the comms hut', 1], ['Tag the snowcat with a tracker', 2], ['Never let the alarm sound', 2], ['Reach the cable car station', 0]], docks: [['Tag both Choir containers (OC-7 and OC-9)', 0], ['Copy the shipping manifest at the dock office', 0], ['Lock the crane controls so the ship cannot load', 1], ['Recover the cipher key at the warehouse', 2], ['Never let the alarm sound', 2], ['Reach the boat at the north quay', 0]] }[m.id];
+  const lists = { whiteout: [['Take all three uplinks offline', 0], ['Download the relay logs in the comms hut', 1], ['Tag the snowcat with a tracker', 2], ['Never let the alarm sound', 2], ['Reach the cable car station', 0]], docks: [['Tag both Choir containers (OC-7 and OC-9)', 0], ['Copy the shipping manifest at the dock office', 0], ['Lock the crane controls so the ship cannot load', 1], ['Recover the cipher key at the warehouse', 2], ['Never let the alarm sound', 2], ['Reach the boat at the north quay', 0]], quarry: [['Tag both ore trucks carrying Choir cargo', 0], ['Download the blast schedule at the site office', 0], ['Jam the radio mast', 1], ['Recover the detonator log in the workshop', 2], ['Never let the alarm sound', 2], ['Reach the jeep on the canyon road', 0]], gardens: [["Photograph Vale's ledger in the study pavilion", 0], ["Fit a listening bug to Vale's dark blue car", 0], ['Swap the phone left on the gazebo table', 1], ['Empty the safe in the boathouse', 2], ['Never let the alarm sound', 2], ['Reach the launch at the end of the pier', 0]] };
+  const list = lists[m.id] || [];
   $('bObj').innerHTML = list.filter(o => o[1] <= selD).map((o, i) => `<li><b>${String.fromCharCode(97 + i)}</b>${o[0]}</li>`).join('') + `<li><b>·</b>Par time: ${fmtT(m.targetTime[selD])}</li>`;
   $('bGo').textContent = vrSupported ? 'Deploy' : 'Deploy';
   $('bGoVR') && $('bGoVR').remove();

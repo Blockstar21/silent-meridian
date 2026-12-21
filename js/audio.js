@@ -111,7 +111,7 @@ export function setAmbience(kind) {
   const wind = loop(kind === 'snow' ? 480 : 300, kind === 'snow' ? 3.5 : 1.2, 'bandpass', kind === 'snow' ? 0.55 : 0.25);
   const low = loop(140, 0.7, 'lowpass', 0.35);
   const hiss = kind === 'rain' ? loop(5200, 0.4, 'highpass', 0.22) : null;
-  bed.gain.setTargetAtTime(0.5, ctx.currentTime, 1.5);
+  bed.gain.setTargetAtTime(kind === 'fireflies' ? 0.18 : 0.5, ctx.currentTime, 1.5);
   amb = { kind, nodes, wind, low, hiss, nextEvt: ctx.currentTime + 6 };
 }
 export function updateAmbience(gust, indoor) {
@@ -125,6 +125,11 @@ export function updateAmbience(gust, indoor) {
     if (amb.kind === 'rain') {
       if (Math.random() < 0.35) { tone(t, 2.6, 82, 80, 0.06, 'sawtooth'); tone(t, 2.6, 123, 121, 0.03, 'triangle'); } // far-off ship horn
       else { for (let i = 0; i < 4; i++) tone(t + i * 0.14, 0.2, 900 + Math.random() * 500, 600, 0.015, 'triangle'); noise(t, 0.4, 1200, 3, 0.03); } // chains knocking
+    } else if (amb.kind === 'fireflies') {
+      amb.nextEvt = t + 2 + Math.random() * 3; // crickets in the hedges
+      for (let i = 0; i < 6; i++) tone(t + i * 0.07, 0.04, 4200 + Math.random() * 300, 4100, 0.012, 'sine');
+    } else if (amb.kind === 'dust') {
+      noise(t, 1.8, 900, 4, 0.06); tone(t, 1.2, 380, 300, 0.008, 'sine'); // a dry gust over the rock
     } else {
       tone(t, 1.6, 700, 520, 0.012, 'sine'); noise(t, 1.4, 1800, 6, 0.05); // a moan of wind through the mast
     }

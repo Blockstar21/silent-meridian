@@ -25,6 +25,24 @@ function make(name, w, h, draw, rep = [1, 1], srgb = true) {
   cache[name] = t; return t;
 }
 export const tex = {
+  sand: () => make('sand', 512, 512, (g, w, h) => {
+    g.fillStyle = '#c9a678'; g.fillRect(0, 0, w, h);
+    blotch(g, w, h, 70, '#a8845a', 20, 90, 0.2); blotch(g, w, h, 50, '#e2c49a', 20, 80, 0.22);
+    speckle(g, w, h, 7000, ['#7a5f40', '#f0dcb8', '#9a7b55'], 2.2);
+    g.strokeStyle = 'rgba(120,90,55,.16)'; g.lineWidth = 2;
+    for (let i = 0; i < 18; i++) { g.beginPath(); let y = rnd(0, h); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * 0.03 + i) * 8); g.stroke(); }
+  }),
+  grass: () => make('grass', 512, 512, (g, w, h) => {
+    g.fillStyle = '#3f5a2c'; g.fillRect(0, 0, w, h);
+    blotch(g, w, h, 80, '#2c4220', 20, 80, 0.25); blotch(g, w, h, 60, '#5d7a3a', 20, 70, 0.22);
+    for (let i = 0; i < 9000; i++) { const x = rnd(0, w), y = rnd(0, h), l = rnd(3, 8); g.strokeStyle = ['#56763a', '#2f4722', '#6b8a45', '#3b5428'][i % 4]; g.globalAlpha = rnd(0.25, 0.6); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-1.5, 1.5), y - l); g.stroke(); }
+    g.globalAlpha = 1;
+  }),
+  paving: () => make('paving', 512, 512, (g, w, h) => {
+    g.fillStyle = '#b9ab95'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 64) for (let x = (y / 64 % 2) * 32; x < w; x += 64) { g.fillStyle = `rgb(${170 + rnd(-14, 14)},${158 + rnd(-14, 14)},${138 + rnd(-12, 12)})`; g.fillRect(x + 2, y + 2, 60, 60); }
+    speckle(g, w, h, 5000, ['#6d6252', '#e4d9c4'], 2); blotch(g, w, h, 40, '#5f6a40', 6, 30, 0.15);
+  }),
   snow: () => make('snow', 512, 512, (g, w, h) => {
     g.fillStyle = '#e9eef4'; g.fillRect(0, 0, w, h);
     blotch(g, w, h, 60, '#c9d4e2', 20, 90, 0.18); blotch(g, w, h, 40, '#ffffff', 20, 70, 0.3);

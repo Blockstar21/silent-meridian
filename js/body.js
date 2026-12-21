@@ -128,7 +128,11 @@ const STYLES = {
   snow: { suit: '#dde2e8', pants: '#5f6b78', vest: '#7d8a96', accent: '#1fa89b', boots: '#2b2f35', head: 'balaclava', glove: '#2b2f35', hood: true },
   snowOfficer: { suit: '#3c4652', pants: '#2f3842', vest: '#2a313a', accent: '#c9a24a', boots: '#1d2126', head: 'cap', glove: '#1d2126', hood: true, noVest: true },
   dock: { suit: '#2a3544', pants: '#222b36', vest: '#1a222c', accent: '#1fa89b', boots: '#15181c', head: 'helmet', glove: '#15181c' },
-  dockOfficer: { suit: '#4d4339', pants: '#2c2925', vest: '#2a2520', accent: '#c9a24a', boots: '#15181c', head: 'cap', glove: '#2a2520', noVest: true }
+  dockOfficer: { suit: '#4d4339', pants: '#2c2925', vest: '#2a2520', accent: '#c9a24a', boots: '#15181c', head: 'cap', glove: '#2a2520', noVest: true },
+  desert: { suit: '#7f7a5c', pants: '#5e5842', vest: '#4a4434', accent: '#c46a2a', boots: '#4a3a2a', head: 'helmet', glove: '#5a4a36' },
+  desertOfficer: { suit: '#6a5a44', pants: '#4a3e30', vest: '#3a3026', accent: '#c46a2a', boots: '#3a2c20', head: 'cap', glove: '#3a2c20', noVest: true },
+  suit: { suit: '#1d2028', pants: '#1a1c22', vest: '#15171c', accent: '#e9e6df', boots: '#0c0c0e', head: 'none', glove: '#c9b49a', noVest: true, tie: '#5a1e24' },
+  suitBoss: { suit: '#3a302a', pants: '#2a231f', vest: '#1e1a17', accent: '#e9e6df', boots: '#120f0d', head: 'none', glove: '#c9b49a', noVest: true, tie: '#1f3a5a' }
 };
 const SKINS = ['#e3b896', '#c68d65', '#8d5a3b', '#f1ccab', '#a9744d', '#6e4430'];
 const HAIR = ['#2a1d15', '#3b2a1e', '#111111', '#6b4a2e', '#8a8a8a'];
@@ -168,6 +172,11 @@ export function buildHuman(styleName, seed, flashTex) {
     for (const sx of [-1, 1]) { const st = M(new THREE.TorusGeometry(0.15, 0.018, 8, 20, Math.PI), vest, torso, sx * 0.11, 0.44, 0); st.rotation.set(0, Math.PI / 2, 0); st.scale.set(1, 0.55, 1); }
     const r = M(g.radio, gunD, torso, 0.12, 0.38, 0.135); r.rotation.z = 0.2; M(g.antenna, gunD, torso, 0.14, 0.48, 0.13);
   } else {
+    if (st.tie) { // white shirt front and a tie under the jacket
+      const sh = M(new THREE.PlaneGeometry(0.07, 0.3), mat('#e9e6df', { roughness: 0.6 }), torso, 0, 0.4, 0.137); sh.rotation.x = -0.12;
+      const tie = M(new THREE.CapsuleGeometry(0.012, 0.22, 3, 8), mat(st.tie, { roughness: 0.45 }), torso, 0, 0.37, 0.142); tie.scale.set(1.3, 1, 0.4); tie.rotation.x = -0.12;
+      const ear = M(new THREE.TorusGeometry(0.02, 0.003, 6, 12, Math.PI * 1.4), mat('#d9d4c8', { roughness: 0.4 }), torso, -0.12, 0.62, 0.0); ear.rotation.y = Math.PI / 2;
+    }
     // officer: jacket buttons and a sash of rank colour
     for (let i = 0; i < 4; i++) M(new THREE.SphereGeometry(0.007, 8, 6), acc, torso, 0.0, 0.14 + i * 0.09, 0.128 + (i > 1 ? 0.012 : 0));
     const ep = M(g.pouch, acc, torso, 0.2, 0.5, 0); ep.scale.set(0.9, 0.35, 1.3); ep.rotation.z = -0.3; const ep2 = ep.clone(); ep2.position.x = -0.2; ep2.rotation.z = 0.3; torso.add(ep2);

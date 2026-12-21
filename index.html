@@ -3,9 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Silent Meridian</title>
-<meta name="claude:search" content="Silent Meridian is an original first-person secret agent shooter played in the browser. You sneak through an alpine radar station and a rainy night harbor, completing objectives with a silenced pistol, a wrist gadget and stealth while guards react to gunfire, cameras and alarms. Classic spy shooter style with missions, difficulty levels and ratings, playable with touch, keyboard, controller or VR.">
+<meta name="claude:search" content="Silent Meridian is an original first-person secret agent shooter played in the browser. You sneak through an alpine radar station, a rainy night harbor, a desert quarry at sunset and a lakeside villa garden, completing objectives with a silenced pistol, a wrist gadget and stealth while guards react to gunfire, cameras and alarms. Classic spy shooter style with missions, difficulty levels and ratings, playable with touch, keyboard, controller or VR.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b1420">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
+<meta property="og:title" content="Silent Meridian">
+<meta property="og:description" content="An original first-person secret agent shooter you play in the browser.">
+<meta property="og:image" content="img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meridian">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,6 +40,7 @@ button:disabled{opacity:.4}
 @keyframes scrIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .tcard{width:min(980px,100%);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center}
 .logo{width:100%;max-width:520px}
+.logo.keyart{width:min(420px,46vh);height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:22px;display:block;margin:auto;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 .tbtns{display:grid;gap:10px}
 .tbtns button{font-size:18px;text-align:left;padding:14px 20px}
 .small{font-size:13px;color:var(--dim)}
@@ -145,21 +154,7 @@ input[type=range]{width:150px}
 <div id="title" class="scr">
   <div class="tcard">
     <div>
-      <svg class="logo" viewBox="0 0 520 300" role="img" aria-label="Silent Meridian">
-        <defs>
-          <linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#e8b04a"/><stop offset="1" stop-color="#9c6a1c"/></linearGradient>
-          <radialGradient id="lglow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#38d1c4" stop-opacity=".45"/><stop offset="1" stop-color="#38d1c4" stop-opacity="0"/></radialGradient>
-        </defs>
-        <circle cx="260" cy="118" r="110" fill="url(#lglow)"/>
-        <circle cx="260" cy="118" r="78" fill="none" stroke="#38d1c4" stroke-width="2" opacity=".8"/>
-        <circle cx="260" cy="118" r="58" fill="none" stroke="#38d1c4" stroke-width="1" opacity=".5"/>
-        <path d="M260 30v176M172 118h176" stroke="#38d1c4" stroke-width="1.5" opacity=".7"/>
-        <path d="M260 118 L318 70" stroke="#e8b04a" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="260" cy="118" r="6" fill="#e8b04a"/>
-        <path d="M200 160 q30 -20 60 -12 q-18 6 -24 18 q34 -16 70 0 q-30 4 -46 20 q-30 -14 -60 -26z" fill="#eef3f8" opacity=".9"/>
-        <text x="260" y="248" text-anchor="middle" font-family="Oswald,Impact,sans-serif" font-weight="700" font-size="58" letter-spacing="6" fill="url(#lg)">SILENT</text>
-        <text x="260" y="290" text-anchor="middle" font-family="Oswald,Impact,sans-serif" font-weight="600" font-size="34" letter-spacing="16" fill="#eef3f8">MERIDIAN</text>
-      </svg>
+      <img class="logo keyart" src="img/logo.jpg" alt="Silent Meridian" width="720" height="720">
       <div class="small" style="text-align:center">An original covert operations shooter</div>
     </div>
     <div class="tbtns">
