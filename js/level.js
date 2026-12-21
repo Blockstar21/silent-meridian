@@ -248,8 +248,9 @@ export class Level {
     this.world.box(x, z, w, d, h * stack);
   }
   rock(x, z, s) {
-    const g0 = new THREE.IcosahedronGeometry(s, 2); g0.deleteAttribute('normal'); g0.deleteAttribute('uv'); const g = mergeVertices(g0); const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const k = 0.75 + Math.random() * 0.45; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.7, p.getZ(i) * k); }
+    const g0 = new THREE.IcosahedronGeometry(s, 4); g0.deleteAttribute('normal'); g0.deleteAttribute('uv'); const g = mergeVertices(g0); const p = g.attributes.position;
+    const sd = Math.random() * 10;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i) / s, y = p.getY(i) / s, z = p.getZ(i) / s; const k = 0.88 + Math.sin(x * 2.3 + sd) * 0.1 + Math.sin(y * 3.1 + z * 2.2 + sd) * 0.07 + Math.sin(x * 7 + z * 6) * 0.025 + (y > 0.5 ? -0.08 * (y - 0.5) : 0); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.72, p.getZ(i) * k); }
     g.computeVertexNormals();
     const m = this.mesh(g, M('#8a8f96', { roughness: 0.95 }), x, s * 0.3, z, Math.random() * 6);
     if (this.mission.snow) { const c = this.mesh(new THREE.SphereGeometry(s * 0.75, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.35), this.mats.snowCap, x, s * 0.45, z, 0, false); c.scale.y = 0.6; }
@@ -933,7 +934,7 @@ function buildQuarry(L, diff) {
   // distant ranges warmed by the low sun
   L.root.children.filter(o => o.isMesh && o.material && o.material.vertexColors && o.position.length() > 100).forEach(o => { o.material = o.material.clone(); o.material.color = new THREE.Color('#e0a070'); });
   // buttes ringing the quarry
-  [[-50, -46, 9, 18], [-56, 4, 7, 14], [-46, 44, 8, 11], [52, -48, 10, 22], [56, 10, 7, 13], [44, 50, 9, 16], [0, -60, 12, 20], [-24, -56, 7, 15], [28, -58, 8, 18], [16, 58, 7, 10]].forEach((m, i) => mesa(L, m[0], m[1], m[2], m[3], i * 1.7));
+  [[-50, -46, 9, 18], [-56, 4, 7, 14], [-46, 44, 8, 11], [52, -48, 10, 22], [56, 10, 7, 13], [56, 58, 6, 14], [0, -60, 12, 20], [-24, -56, 7, 15], [28, -58, 8, 18], [16, 58, 7, 10]].forEach((m, i) => mesa(L, m[0], m[1], m[2], m[3], i * 1.7));
   // the cut face: stepped benches on the north side of the pit
   [[-16, -46, 7, 9], [-3, -49, 8, 12], [11, -46, 7, 8], [-22, -34, 5, 6], [20, -38, 5, 5]].forEach((m, i) => mesa(L, m[0], m[1], m[2], m[3], 20 + i));
   L.world.box(0, -44, 60, 4, 7); L.world.box(-24, -36, 6, 18, 7); L.world.box(24, -36, 6, 18, 7);
@@ -1002,6 +1003,20 @@ function buildQuarry(L, diff) {
   else { dl.ring.visible = false; dl.disabled = true; }
   obj.push({ id: 'exit', text: 'Reach the jeep on the canyon road', type: 'exit', minDiff: 0 });
   L.exitMarker(40, 46);
+  { // the getaway jeep on the canyon road
+    const j = new THREE.Group(); j.position.set(43.5, 0, 47); j.rotation.y = 0.25 + Math.PI; L.root.add(j);
+    const paint = M('#5d6248', { roughness: 0.55, metalness: 0.2 }), dk = M('#1c1d1f', { roughness: 0.7 }), chrome = M('#c8ccd0', { metalness: 0.9, roughness: 0.25 });
+    const tub = new THREE.Mesh(new RoundedBoxGeometry(1.8, 0.8, 3.6, 5, 0.22), paint); tub.position.y = 0.95; j.add(tub);
+    const hood = new THREE.Mesh(new RoundedBoxGeometry(1.7, 0.25, 1.3, 4, 0.1), paint); hood.position.set(0, 1.38, 1.1); j.add(hood);
+    const grille = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.6, 0.1, 3, 0.04), dk); grille.position.set(0, 1.05, 1.82); j.add(grille);
+    for (const sx of [-0.55, 0.55]) { const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 18), chrome); hl.rotation.x = Math.PI / 2; hl.position.set(sx, 1.15, 1.88); j.add(hl); }
+    const ws = new THREE.Mesh(new RoundedBoxGeometry(1.6, 0.6, 0.05, 3, 0.02), M('#22303a', { roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.6 })); ws.position.set(0, 1.75, 0.42); ws.rotation.x = -0.2; j.add(ws);
+    const bar = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.04, 8, 24, Math.PI), dk); bar.position.set(0, 1.35, -0.6); j.add(bar);
+    for (const [x, z] of [[-0.95, 1.15], [0.95, 1.15], [-0.95, -1.15], [0.95, -1.15]]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.17, 12, 24), M('#151617', { roughness: 0.95 })); w.rotation.y = Math.PI / 2; w.position.set(x, 0.46, z); j.add(w); const hb = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.22, 16), M('#8a8d80', { metalness: 0.5, roughness: 0.5 })); hb.rotation.z = Math.PI / 2; hb.position.set(x, 0.46, z); j.add(hb); }
+    const spare = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.15, 10, 22), M('#151617', { roughness: 0.95 })); spare.position.set(0, 1.1, -1.88); j.add(spare);
+    for (const sx of [-0.4, 0.4]) { const seat = new THREE.Mesh(new RoundedBoxGeometry(0.55, 0.55, 0.5, 3, 0.12), M('#3a2e24', { roughness: 0.8 })); seat.position.set(sx, 1.45, -0.2); j.add(seat); }
+    j.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  }
   // ---- security
   L.camera(26, 3.2, 17.6, 0.2, 0.8); L.camera(-6, 8.8, -23.4, Math.PI * 0.1, 1);
   if (diff >= 1) L.camera(-30, 3.6, 26.5, Math.PI * 0.9, 0.7);
