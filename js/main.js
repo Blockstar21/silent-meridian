@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic } from './audio.js';
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 5';
+const BUILD = 'Update 6';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -29,7 +29,7 @@ const game = {
   scene: null, world: null, level: null, player: null, guards: [], mission: MISSIONS[0], diff: 0, mods: save.mods,
   alarm: { on: false, t: 0, count: 0, spawned: 0 }, running: false, paused: true, t: 0,
   stats: null, objectives: [], fx: [], decals: [], gadgets: { emp: 2, scanT: 0, scanCd: 0 },
-  toast, noise, tracer, hurtPlayer, triggerAlarm, nearestPanel, onSpotted, onGuardDown, panOf
+  toast, noise, tracer, hurtPlayer, triggerAlarm, nearestPanel, onSpotted, onGuardDown, panOf, casing
 };
 window.__game = game; game._dbg = {};
 game.player = new Player(game);
@@ -92,6 +92,26 @@ function decal(point, normal) {
   const d = new THREE.Mesh(decalGeo, decalMat); d.position.copy(point).addScaledVector(normal, 0.01);
   d.lookAt(point.clone().add(normal)); fxGroup().add(d); game.decals.push(d);
   if (game.decals.length > 60) { const o = game.decals.shift(); o.parent && o.parent.remove(o); }
+}
+const casGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.02, 10), casMat = new THREE.MeshStandardMaterial({ color: 0xc9a04a, metalness: 0.9, roughness: 0.3 });
+const casings = [];
+function casing(kind) {
+  if (vrOn || !game.scene) return;
+  const c = new THREE.Mesh(casGeo, casMat); const p = new THREE.Vector3(); game.player.flash.getWorldPosition(p);
+  const back = new THREE.Vector3(); camera.getWorldDirection(back); p.addScaledVector(back, -0.2);
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+  c.position.copy(p); game.scene.add(c);
+  const v = right.multiplyScalar(1.6 + Math.random()).add(new THREE.Vector3(0, 1.8 + Math.random(), 0)).addScaledVector(back, -0.3);
+  casings.push({ o: c, v, t: 0, spin: new THREE.Vector3(Math.random() * 20, Math.random() * 20, 0), rest: false });
+  if (casings.length > 30) { const o = casings.shift(); o.o.parent && o.o.parent.remove(o.o); }
+}
+function updateCasings(dt) {
+  for (let i = casings.length - 1; i >= 0; i--) {
+    const c = casings[i]; c.t += dt;
+    if (!c.rest) { c.v.y -= 9.8 * dt; c.o.position.addScaledVector(c.v, dt); c.o.rotation.x += c.spin.x * dt; c.o.rotation.y += c.spin.y * dt;
+      if (c.o.position.y < 0.006) { c.o.position.y = 0.006; if (Math.abs(c.v.y) < 1) { c.rest = true; c.o.rotation.set(Math.PI / 2, Math.random() * 6, 0, 'YXZ'); if (game.player.pos.distanceTo(c.o.position) < 8) sfxPlay.click(); } else { c.v.y *= -0.35; c.v.x *= 0.5; c.v.z *= 0.5; } } }
+    if (c.t > 6) { c.o.parent && c.o.parent.remove(c.o); casings.splice(i, 1); }
+  }
 }
 function tracer(a, b, color = 0xffe7a8) {
   const g = new THREE.BufferGeometry().setFromPoints([a.clone(), b.clone()]);
@@ -388,7 +408,7 @@ function update(dt) {
   }
   for (const f of L.anim) f(dt);
   L.updateWeather(dt, p.pos);
-  updateFx(dt);
+  updateFx(dt); updateCasings(dt);
   if (game.dome) game.dome.position.copy(camera.position);
   // shadow follows the player
   game.sun.target.position.set(Math.round(p.pos.x / 4) * 4, 0, Math.round(p.pos.z / 4) * 4);

@@ -31,18 +31,27 @@ function hand(mat, sleeveMat, curl = 1) {
 
 function buildPistol(gold) {
   const g = new THREE.Group();
-  const slideM = gold ? M('#d9a93a', { metalness: 0.9, roughness: 0.25 }) : M('#2a2e33', { metalness: 0.6, roughness: 0.35 });
-  const frameM = M('#1b1d20', { roughness: 0.6 });
-  const slide = new THREE.Mesh(rb(0.034, 0.036, 0.19, 0.008), slideM); slide.position.set(0, 0.035, 0.0); g.add(slide);
-  for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.022, 0.003), frameM); s.position.set(0, 0.04, -0.075 + i * 0.007); g.add(s); }
+  const slideM = gold ? M('#d9a93a', { metalness: 0.95, roughness: 0.22 }) : M('#2c3036', { metalness: 0.75, roughness: 0.32 });
+  const frameM = M('#1b1d20', { roughness: 0.55 });
+  const slide = new THREE.Group(); g.add(slide); // moves back on every shot
+  const sl = new THREE.Mesh(rb(0.034, 0.036, 0.19, 0.008), slideM); sl.position.set(0, 0.035, 0.0); slide.add(sl);
+  for (let i = 0; i < 6; i++) { const sr = new THREE.Mesh(new THREE.CapsuleGeometry(0.0015, 0.02, 2, 4), frameM); sr.position.set(0.0175, 0.036, -0.075 + i * 0.007); slide.add(sr); const sr2 = sr.clone(); sr2.position.x = -0.0175; slide.add(sr2); }
+  const port = new THREE.Mesh(rb(0.002, 0.012, 0.03, 0.001), M('#0b0c0e')); port.position.set(0.0172, 0.044, 0.02); slide.add(port);
+  const sight = new THREE.Mesh(rb(0.008, 0.01, 0.008, 0.003), M('#e8b04a', { emissive: '#e8b04a', emissiveIntensity: 0.6 })); sight.position.set(0, 0.058, 0.08); slide.add(sight);
+  const rs = new THREE.Mesh(rb(0.026, 0.01, 0.01, 0.003), frameM); rs.position.set(0, 0.057, -0.085); slide.add(rs);
+  for (const sx of [-1, 1]) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 6, 6), M('#e8e8e8', { emissive: '#bfffe8', emissiveIntensity: 0.6 })); d.position.set(sx * 0.008, 0.0625, -0.0905); slide.add(d); }
   const frame = new THREE.Mesh(rb(0.03, 0.03, 0.16, 0.007), frameM); frame.position.set(0, 0.008, 0.01); g.add(frame);
   const grip = new THREE.Mesh(rb(0.03, 0.11, 0.045, 0.01), frameM); grip.position.set(0, -0.045, -0.055); grip.rotation.x = -0.25; g.add(grip);
+  for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.0016, 0.022, 2, 4), M('#2a2d31')); t.rotation.z = Math.PI / 2; t.position.set(0, -0.025 - i * 0.016, -0.032 - i * 0.004); g.add(t); }
+  const mag = new THREE.Mesh(rb(0.026, 0.014, 0.04, 0.005), M('#3a3e44', { metalness: 0.5, roughness: 0.4 })); mag.position.set(0, -0.103, -0.07); mag.rotation.x = -0.25; g.add(mag);
   const guard = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 14, Math.PI), frameM); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.005, 0.0); g.add(guard);
-  const sup = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.17, 18), M('#151719', { roughness: 0.4, metalness: 0.5 })); sup.rotation.x = Math.PI / 2; sup.position.set(0, 0.036, 0.18); g.add(sup);
+  const trig = new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.012, 2, 6), M('#555a60', { metalness: 0.7 })); trig.position.set(0, -0.006, -0.002); trig.rotation.x = 0.3; g.add(trig);
+  const hammer = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), frameM); hammer.position.set(0, 0.045, -0.1); slide.add(hammer);
+  const sup = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.17, 24), M('#15171a', { roughness: 0.35, metalness: 0.6 })); sup.rotation.x = Math.PI / 2; sup.position.set(0, 0.036, 0.18); g.add(sup);
   for (const z of [0.105, 0.255]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0195, 0.003, 6, 18), M('#3a3f45', { metalness: 0.7 })); r.position.set(0, 0.036, z); g.add(r); }
-  const sight = new THREE.Mesh(rb(0.008, 0.01, 0.008, 0.003), M('#e8b04a', { emissive: '#e8b04a', emissiveIntensity: 0.6 })); sight.position.set(0, 0.058, 0.08); g.add(sight);
-  const rs = new THREE.Mesh(rb(0.026, 0.01, 0.01, 0.003), frameM); rs.position.set(0, 0.057, -0.085); g.add(rs);
+  const knurl = new THREE.Mesh(new THREE.CylinderGeometry(0.0196, 0.0196, 0.05, 24, 1, true), M('#24282d', { metalness: 0.6, roughness: 0.6 })); knurl.rotation.x = Math.PI / 2; knurl.position.set(0, 0.036, 0.16); g.add(knurl);
   g.userData.muzzle = new THREE.Vector3(0, 0.036, 0.27);
+  g.userData.slide = slide; g.userData.mag = mag; g.userData.magY = mag.position.y;
   return g;
 }
 function buildSMG() {
@@ -52,6 +61,8 @@ function buildSMG() {
   const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.16, 16), d); shroud.rotation.x = Math.PI / 2; shroud.position.set(0, 0.035, 0.22); g.add(shroud);
   for (let i = 0; i < 5; i++) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.0235, 0.004, 6, 14), m); h.position.set(0, 0.035, 0.16 + i * 0.03); g.add(h); }
   const mag = new THREE.Mesh(rb(0.03, 0.15, 0.045, 0.01), d); mag.position.set(0, -0.07, 0.06); mag.rotation.x = 0.15; g.add(mag);
+  const bolt = new THREE.Group(); g.add(bolt); const bh = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), m); bh.position.set(0.03, 0.045, 0.02); bolt.add(bh);
+  g.userData.slide = bolt; g.userData.mag = mag; g.userData.magY = mag.position.y;
   const grip = new THREE.Mesh(rb(0.032, 0.1, 0.045, 0.012), d); grip.position.set(0, -0.045, -0.07); grip.rotation.x = -0.3; g.add(grip);
   const stock = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.007, 6, 16, Math.PI), m); stock.position.set(0, 0.02, -0.2); stock.rotation.set(0, Math.PI / 2, Math.PI / 2); g.add(stock);
   const rail = new THREE.Mesh(rb(0.03, 0.015, 0.2, 0.004), d); rail.position.set(0, 0.072, 0.0); g.add(rail);
@@ -70,7 +81,7 @@ export class Player {
     this.vel = new THREE.Vector3();
     this.weapons = {}; this.cur = 'whisper';
     this.fireT = 0; this.reloadT = 0; this.aimK = 0; this.aiming = false;
-    this.bob = 0; this.kick = 0; this.stepT = 0; this.swapT = 0;
+    this.bob = 0; this.kick = 0; this.stepT = 0; this.swapT = 0; this.slideT = 0; this.swayX = 0; this.swayY = 0;
     this.view = new THREE.Group(); // viewmodel, child of camera
     const glove = M('#2a2c2f', { roughness: 0.75 }), sleeve = M('#34465a', { roughness: 0.95 });
     this.models = { whisper: buildPistol(false), whisperGold: buildPistol(true), kestrel: buildSMG() };
@@ -124,7 +135,7 @@ export class Player {
     if (!this.w.auto && !justPressed) return false;
     const s = this.ws;
     if (s.mag <= 0) { if (justPressed) { sfxPlay.click(); this.reload(); } return false; }
-    s.mag--; this.fireT = this.w.rate; this.kick = 1;
+    s.mag--; this.fireT = this.w.rate; this.kick = 1; this.slideT = 1; this.game.casing && this.game.casing(this.cur);
     this.cur === 'whisper' ? sfxPlay.whisper() : sfxPlay.smg();
     this.flash.visible = true; this.flash.rotation.z = Math.random() * 3; this.flashLight.intensity = this.cur === 'whisper' ? 0.6 : 3;
     setTimeout(() => { this.flash.visible = false; this.flashLight.intensity = 0; }, 45);
@@ -167,13 +178,25 @@ export class Player {
     // camera
     cam.position.set(this.pos.x, this.pos.y + this.height - 0.08 + Math.sin(this.bob * 2) * 0.03 * (this.moving ? 1 : 0), this.pos.z);
     cam.rotation.order = 'YXZ'; cam.rotation.set(this.pitch + this.kick * 0.02, this.yaw, Math.sin(this.bob) * 0.006 * (this.moving ? 1 : 0));
+    // gun lags a little behind the look direction, slide and magazine move
+    this.swayX += (Math.max(-0.05, Math.min(0.05, inp.lookX * 1.6)) - this.swayX) * Math.min(1, dt * 10);
+    this.swayY += (Math.max(-0.05, Math.min(0.05, inp.lookY * 1.6)) - this.swayY) * Math.min(1, dt * 10);
+    this.slideT = Math.max(0, this.slideT - dt * 16);
+    const mu = this.model.userData;
+    if (mu.slide) mu.slide.position.z = -(this.cur === 'whisper' ? 0.032 : 0.05) * Math.min(1, this.slideT * 1.6) - (this.ws.mag === 0 && this.cur === 'whisper' && this.reloadT <= 0 ? 0.03 : 0);
+    if (mu.mag) {
+      const pr = this.reloadT > 0 ? 1 - this.reloadT / this.w.reload : 0;
+      const off = pr <= 0 ? 0 : pr < 0.3 ? pr / 0.3 : pr < 0.45 ? 1 : pr < 0.75 ? 1 - (pr - 0.45) / 0.3 : 0;
+      mu.mag.position.y = mu.magY - off * 0.22; mu.mag.visible = !(pr > 0.3 && pr < 0.45);
+      if (this.cur === 'whisper' && pr > 0.8) mu.slide.position.z = -0.032 * Math.sin((pr - 0.8) / 0.2 * Math.PI);
+    }
     // viewmodel pose
     const a = this.aimK, rl = this.reloadT > 0 ? Math.sin(Math.min(1, (this.w.reload - this.reloadT) / this.w.reload) * Math.PI) : 0;
     const sw = this.swapT > 0 ? this.swapT / 0.35 : 0;
     const bx = Math.sin(this.bob) * 0.012 * (1 - a), by = Math.abs(Math.cos(this.bob)) * 0.01 * (1 - a);
     const pist = this.cur === 'whisper';
     const hx = (pist ? 0.14 : 0.14) * (1 - a), hy = (pist ? -0.15 : -0.16) * (1 - a) + (pist ? -0.093 : -0.112) * a;
-    this.gunHolder.position.set(hx + bx, hy + by - rl * 0.12 - sw * 0.2 - (this.sprint ? 0.05 : 0), -0.42 + this.kick * 0.05 + a * 0.08);
-    this.gunHolder.rotation.set(this.kick * 0.18 + rl * 0.7 - (this.sprint ? 0.4 : 0) - 0.04 * (1 - a), (this.sprint ? 0.5 : 0) - 0.07 * (1 - a), rl * 0.5);
+    this.gunHolder.position.set(hx + bx + this.swayX * 0.6, hy + by - this.swayY * 0.5 - rl * 0.12 - sw * 0.2 - (this.sprint ? 0.05 : 0), -0.42 + this.kick * 0.05 + a * 0.08);
+    this.gunHolder.rotation.set(this.kick * 0.18 + rl * 0.7 - (this.sprint ? 0.4 : 0) - 0.04 * (1 - a), (this.sprint ? 0.5 : 0) - 0.07 * (1 - a) + this.swayX * 0.8, rl * 0.5 - this.swayX * 0.6);
   }
 }
