@@ -258,13 +258,13 @@ export class Level {
     if (!list.length) return;
     const parts = [];
     const col = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), cc = new THREE.Color(c); for (let i = 0; i < n; i++) { const v = 0.85 + Math.random() * 0.25; a[i * 3] = cc.r * v; a[i * 3 + 1] = cc.g * v; a[i * 3 + 2] = cc.b * v; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
-    const trunk = new THREE.CylinderGeometry(0.12, 0.2, 2, 8); trunk.translate(0, 1, 0); parts.push(col(trunk, '#4a3527'));
+    const trunk = new THREE.CylinderGeometry(0.12, 0.2, 2, 12); trunk.translate(0, 1, 0); parts.push(col(trunk, '#4a3527'));
     for (let i = 0; i < 4; i++) {
       const r = 1.7 - i * 0.35, y = 1.4 + i * 1.15;
-      const c = new THREE.ConeGeometry(r, 1.9, 12, 2); const p = c.attributes.position;
+      const c = new THREE.ConeGeometry(r, 1.9, 18, 3); const p = c.attributes.position;
       for (let k = 0; k < p.count; k++) { if (p.getY(k) < 0.9) { p.setX(k, p.getX(k) * (0.85 + Math.random() * 0.3)); p.setZ(k, p.getZ(k) * (0.85 + Math.random() * 0.3)); p.setY(k, p.getY(k) - Math.random() * 0.15); } }
       c.translate(0, y, 0); parts.push(col(c, '#24452f'));
-      if (this.mission.snow) { const s = new THREE.ConeGeometry(r * 0.72, 0.8, 12, 1); s.translate(0, y + 0.62, 0); parts.push(col(s, '#eef3f8')); }
+      if (this.mission.snow) { const s = new THREE.ConeGeometry(r * 0.72, 0.8, 18, 1); s.translate(0, y + 0.62, 0); parts.push(col(s, '#eef3f8')); }
     }
     parts.forEach(g => { if (g.index) { const ng = g.toNonIndexed(); g.copy(ng); } });
     const geo = mergeGeometries(parts.map(g => g.index ? g.toNonIndexed() : g)); geo.computeVertexNormals();

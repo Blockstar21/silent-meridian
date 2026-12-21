@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic } from './audio.js';
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 9';
+const BUILD = 'Update 10';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -367,6 +367,7 @@ function update(dt) {
     if (sees) { c.seeT += dt * (p.crouch ? 0.7 : 1); c.led.visible = ((game.t * 12) | 0) % 2 === 0; if (((c.seeT * 6) | 0) !== (((c.seeT - dt) * 6) | 0)) sfxPlay.beep(); if (c.seeT > 1.1) { if (!game.alarm.on) triggerAlarm('A camera spotted you'); else for (const g of game.guards) if (!g.dead) g.last.copy(p.pos); c.seeT = 0; } }
     else { c.seeT = Math.max(0, c.seeT - dt * 0.5); c.led.visible = true; }
     c.cone.material.opacity = 0.03 + Math.min(0.2, c.seeT * 0.2);
+    c.cone.visible = c.pos.distanceTo(p.pos) < 24; // far-off cones only cluttered the sky
   }
   for (const pn of L.panels) if (pn.disabledT > 0) { pn.disabledT -= dt; pn.btn.material.emissiveIntensity = 0.1; if (pn.disabledT <= 0) pn.btn.material.emissiveIntensity = 0.8; }
   // alarm
