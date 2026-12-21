@@ -197,6 +197,10 @@ export class Level {
     // cover pieces: cable spools, sandbag walls and tarp-covered stacks, never bare boxes
     const v = (Math.abs(Math.round(x * 7 + z * 13)) + stack) % 3;
     const h = s * stack;
+    if (this.mission.snow) { // a soft cap of snow on top
+      const cg = new THREE.SphereGeometry(s * 0.55, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2); const cp = cg.attributes.position; for (let k = 0; k < cp.count; k++) cp.setY(k, cp.getY(k) * (0.25 + Math.sin(cp.getX(k) * 9) * 0.04));
+      cg.computeVertexNormals(); const cap = new THREE.Mesh(cg, this.mats.snowCap); cap.position.set(x, h * (v === 1 ? 0.62 : 0.96), z); cap.scale.set(1.05, 1, 0.85); cap.rotation.y = ry; cap.receiveShadow = true; this.root.add(cap);
+    }
     if (v === 0) { // cable spool lying on its side, maybe two
       for (let i = 0; i < stack; i++) {
         const g = new THREE.Group(); g.position.set(x, s * 0.5 + i * s * 0.95, z); g.rotation.y = ry + i * 0.5; this.root.add(g);
