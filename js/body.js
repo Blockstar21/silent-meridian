@@ -129,7 +129,7 @@ const STYLES = {
   snowOfficer: { suit: '#3c4652', pants: '#2f3842', vest: '#2a313a', accent: '#c9a24a', boots: '#1d2126', head: 'cap', glove: '#1d2126', hood: true, noVest: true },
   dock: { suit: '#2a3544', pants: '#222b36', vest: '#1a222c', accent: '#1fa89b', boots: '#15181c', head: 'helmet', glove: '#15181c' },
   dockOfficer: { suit: '#4d4339', pants: '#2c2925', vest: '#2a2520', accent: '#c9a24a', boots: '#15181c', head: 'cap', glove: '#2a2520', noVest: true },
-  desert: { suit: '#7f7a5c', pants: '#5e5842', vest: '#4a4434', accent: '#c46a2a', boots: '#4a3a2a', head: 'helmet', glove: '#5a4a36' },
+  desert: { suit: '#7f7a5c', pants: '#5e5842', vest: '#6e6650', accent: '#c46a2a', boots: '#4a3a2a', head: 'helmet', glove: '#5a4a36' },
   desertOfficer: { suit: '#6a5a44', pants: '#4a3e30', vest: '#3a3026', accent: '#c46a2a', boots: '#3a2c20', head: 'cap', glove: '#3a2c20', noVest: true },
   suit: { suit: '#1d2028', pants: '#1a1c22', vest: '#15171c', accent: '#e9e6df', boots: '#0c0c0e', head: 'none', glove: '#c9b49a', noVest: true, tie: '#5a1e24' },
   suitBoss: { suit: '#3a302a', pants: '#2a231f', vest: '#1e1a17', accent: '#e9e6df', boots: '#120f0d', head: 'none', glove: '#c9b49a', noVest: true, tie: '#1f3a5a' }
@@ -172,9 +172,16 @@ export function buildHuman(styleName, seed, flashTex) {
     for (const sx of [-1, 1]) { const st = M(new THREE.TorusGeometry(0.15, 0.018, 8, 20, Math.PI), vest, torso, sx * 0.11, 0.44, 0); st.rotation.set(0, Math.PI / 2, 0); st.scale.set(1, 0.55, 1); }
     const r = M(g.radio, gunD, torso, 0.12, 0.38, 0.135); r.rotation.z = 0.2; M(g.antenna, gunD, torso, 0.14, 0.48, 0.13);
   } else {
-    if (st.tie) { // white shirt front and a tie under the jacket
-      const sh = M(new THREE.PlaneGeometry(0.07, 0.3), mat('#e9e6df', { roughness: 0.6 }), torso, 0, 0.4, 0.137); sh.rotation.x = -0.12;
-      const tie = M(new THREE.CapsuleGeometry(0.012, 0.22, 3, 8), mat(st.tie, { roughness: 0.45 }), torso, 0, 0.37, 0.142); tie.scale.set(1.3, 1, 0.4); tie.rotation.x = -0.12;
+    if (st.tie) { // a V of white shirt between the lapels, a knotted tie, a pocket square and an earpiece
+      const shirt = new THREE.Shape(); shirt.moveTo(-0.055, 0.17); shirt.lineTo(0.055, 0.17); shirt.lineTo(0.004, -0.13); shirt.lineTo(-0.004, -0.13); shirt.closePath();
+      const sh = M(new THREE.ShapeGeometry(shirt), mat('#ece8e0', { roughness: 0.6 }), torso, 0, 0.4, 0.139); sh.rotation.x = -0.1;
+      for (const sx of [-1, 1]) { const cp = new THREE.Shape(); cp.moveTo(0, 0); cp.lineTo(sx * 0.05, 0.012); cp.lineTo(sx * 0.02, -0.05); cp.closePath(); const c = M(new THREE.ShapeGeometry(cp), mat('#f2efe8', { roughness: 0.6, side: THREE.DoubleSide }), torso, sx * 0.004, 0.565, 0.142); c.rotation.x = -0.25; }
+      const tieM = mat(st.tie, { roughness: 0.4, metalness: 0.05 });
+      const knot = M(new THREE.SphereGeometry(0.014, 10, 8), tieM, torso, 0, 0.553, 0.146); knot.scale.set(1.1, 0.9, 0.55);
+      const tb = new THREE.Shape(); tb.moveTo(-0.009, 0); tb.lineTo(0.009, 0); tb.lineTo(0.019, -0.2); tb.lineTo(0, -0.225); tb.lineTo(-0.019, -0.2); tb.closePath();
+      const tie = M(new THREE.ExtrudeGeometry(tb, { depth: 0.004, bevelEnabled: false }), tieM, torso, 0, 0.545, 0.143); tie.rotation.x = -0.1;
+      for (const sx of [-1, 1]) { const lp = new THREE.Shape(); lp.moveTo(sx * 0.055, 0.17); lp.lineTo(sx * 0.1, 0.15); lp.lineTo(sx * 0.07, 0.02); lp.lineTo(sx * 0.006, -0.13); lp.closePath(); const l = M(new THREE.ShapeGeometry(lp), mat(st.suit, { map: tex.fabric(st.suit, styleName + 's'), roughness: 0.75, side: THREE.DoubleSide }), torso, 0, 0.4, 0.146); l.rotation.x = -0.1; }
+      const ps = M(new THREE.PlaneGeometry(0.035, 0.018), mat('#f2efe8', { roughness: 0.5 }), torso, 0.09, 0.47, 0.142); ps.rotation.set(-0.08, 0.15, 0.1);
       const ear = M(new THREE.TorusGeometry(0.02, 0.003, 6, 12, Math.PI * 1.4), mat('#d9d4c8', { roughness: 0.4 }), torso, -0.12, 0.62, 0.0); ear.rotation.y = Math.PI / 2;
     }
     // officer: jacket buttons and a sash of rank colour
@@ -217,7 +224,7 @@ export function buildHuman(styleName, seed, flashTex) {
     for (const s of [-1, 1]) { const l = M(g.goggleLens, mat('#1b2a33', { roughness: 0.05, metalness: 0.6, emissive: '#0d3a40', emissiveIntensity: 0.4 }), face, s * 0.035, 0.078, 0.086); l.rotation.x = -0.5; }
   } else {
     const hr = M(g.hair, hairM, face, 0, 0.03, -0.008); hr.scale.set(1.0, 1.08, 1.06);
-    for (const sx of [-1, 1]) { const sb = M(g.brow, hairM, face, sx * 0.088, 0.005, 0.03); sb.scale.set(1.4, 1.2, 1.4); }
+    // (no separate sideburns: they read as dark bars at a distance)
     if (seed % 3 !== 1) { const bm = mat(HAIR[seed % HAIR.length], { roughness: 1, transparent: true, opacity: seed % 3 === 0 ? 0.92 : 0.38 }); M(g.beard, bm, face, 0, 0, 0.002); }
   }
   if (st.head === 'helmet') {
@@ -236,7 +243,7 @@ export function buildHuman(styleName, seed, flashTex) {
     const sh = new THREE.Group(); sh.position.set(side * 0.215, 0.46, -0.01); torso.add(sh);
     M(g.deltoid, st.noVest ? suit : vest, sh, 0, -0.01, 0);
     M(g.upper, suit, sh);
-    if (side < 0) { const b = M(new THREE.CylinderGeometry(0.069, 0.067, 0.05, 20, 1, true), mat(st.accent, { roughness: 0.5, side: THREE.DoubleSide }), sh, 0, -0.1, 0); }
+    if (side < 0 && !st.tie) { const b = M(new THREE.CylinderGeometry(0.069, 0.067, 0.05, 20, 1, true), mat(st.accent, { roughness: 0.5, side: THREE.DoubleSide }), sh, 0, -0.1, 0); }
     const el = new THREE.Group(); el.position.y = -0.29; sh.add(el);
     M(g.elbow, suit, el);
     M(g.fore, suit, el);
