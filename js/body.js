@@ -162,6 +162,7 @@ export function buildHuman(styleName, seed, flashTex) {
   const vest = mat(st.vest, { map: tex.fabric(st.vest, styleName + 'v'), roughness: 0.8 });
   const acc = mat(st.accent, { roughness: 0.5 });
   const boot = mat(st.boots, { roughness: 0.55 });
+  const shoeM = mat(st.boots, { roughness: 0.18, metalness: 0.15 }), laceM = mat('#2a2622', { roughness: 0.9 }), laceG = new THREE.CapsuleGeometry(0.004, 0.05, 2, 6);
   const glove = mat(st.glove, { roughness: 0.65 });
   const gunM = mat('#2a2e33', { roughness: 0.42, metalness: 0.6, map: tex.metal() });
   const gunD = mat('#15171a', { roughness: 0.6, metalness: 0.2 });
@@ -278,12 +279,19 @@ export function buildHuman(styleName, seed, flashTex) {
     const pk = M(g.pouch, pants, th, side * 0.085, -0.2, 0.01); pk.rotation.y = side * Math.PI / 2; pk.scale.set(1.1, 1.3, 0.8);
     const kn = new THREE.Group(); kn.position.y = -0.44; th.add(kn);
     M(g.knee, pants, kn);
-    const kp = M(g.kneePad, vest, kn, 0, 0.0, 0.035); kp.rotation.x = Math.PI / 2;
+    if (!st.tie) { const kp = M(g.kneePad, vest, kn, 0, 0.0, 0.035); kp.rotation.x = Math.PI / 2; }
     M(g.calf, pants, kn);
     const an = new THREE.Group(); an.position.y = -0.43; kn.add(an);
-    M(g.bootShaft, boot, an, 0, 0.1, 0);
-    M(g.boot, boot, an, 0, -0.02, 0.045);
-    M(g.sole, gunD, an, 0, -0.045, 0.045);
+    if (st.tie) { // polished dress shoes under a trouser cuff
+      const cuff = M(new THREE.CylinderGeometry(0.058, 0.062, 0.05, 18, 1, true), pants, an, 0, 0.05, 0.0); cuff.material.side = THREE.DoubleSide;
+      const sh = M(g.boot, shoeM, an, 0, -0.02, 0.045); sh.scale.set(0.92, 0.72, 1.02);
+      M(g.sole, gunD, an, 0, -0.045, 0.045).scale.set(0.95, 1, 1.02);
+    } else {
+      M(g.bootShaft, boot, an, 0, 0.1, 0);
+      M(g.boot, boot, an, 0, -0.02, 0.045);
+      M(g.sole, gunD, an, 0, -0.045, 0.045);
+      for (let i = 0; i < 4; i++) { const lc = M(laceG, laceM, an, 0, 0.02 + i * 0.035, 0.05 + (i === 0 ? 0.035 : 0)); lc.rotation.z = Math.PI / 2; } // laces across the front
+    }
     H(g.hitLimb, 'leg', th, 0, -0.38, 0);
     return { th, kn, an };
   }
