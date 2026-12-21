@@ -135,22 +135,56 @@ export class Level {
     return { x, z, len, r, alongX };
   }
   building(x, z, w, d, h, wall, roofCol, opts = {}) {
-    this.mesh(this.geo.rb(w, h, d, 0.12), wall, x, h / 2, z);
-    const roof = this.mesh(this.geo.rb(w + 0.5, 0.35, d + 0.5, 0.15), M(roofCol, { roughness: 0.7, metalness: 0.3 }), x, h + 0.17, z);
-    if (opts.curved) {
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(d / 2, d / 2, w, 32, 1, false, 0, Math.PI), M(roofCol, { map: tex.ribs(), roughness: 0.5, metalness: 0.4 }));
-      c.rotation.z = Math.PI / 2; c.scale.set(1, 0.35, 1); c.position.set(x, h + 0.3, z); this.add(c);
+    // walls sit on a stepped plinth, with corner columns, a pitched or arched roof, eaves,
+    // a framed door under a curved canopy, downpipes and roof vents
+    const trim = M('#5b636c', { roughness: 0.6, metalness: 0.3 });
+    this.mesh(this.geo.rb(w + 0.5, 0.35, d + 0.5, 0.15), this.mats.concrete, x, 0.17, z);
+    this.mesh(this.geo.rb(w, h, d, 0.25), wall, x, h / 2 + 0.2, z);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const c = this.mesh(new THREE.CylinderGeometry(0.2, 0.24, h + 0.1, 16), trim, x + sx * (w / 2), h / 2 + 0.2, z + sz * (d / 2), 0, true);
+      const cap = this.mesh(new THREE.SphereGeometry(0.22, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), trim, x + sx * (w / 2), h + 0.25, z + sz * (d / 2), 0, false);
     }
-    // windows strip on long sides
+    // band along the top of the walls
+    this.mesh(this.geo.rb(w + 0.3, 0.22, d + 0.3, 0.1), trim, x, h + 0.25, z, 0, false);
+    const roofM = M(roofCol, { map: tex.ribs(), roughness: 0.5, metalness: 0.4 });
+    if (opts.curved) {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(d / 2 + 0.4, d / 2 + 0.4, w + 0.8, 40, 1, false, 0, Math.PI), roofM);
+      c.rotation.z = Math.PI / 2; c.scale.set(1, 0.38, 1); c.position.set(x, h + 0.35, z); this.add(c);
+      for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(d / 2 + 0.4, d / 2 + 0.4, 0.15, 40, 1, false, 0, Math.PI), trim); e.rotation.z = Math.PI / 2; e.scale.set(1, 0.38, 1); e.position.set(x + s * (w / 2 + 0.4), h + 0.35, z); this.add(e); }
+    } else {
+      const rise = Math.min(2.2, d * 0.32), ov = 0.6;
+      const shp = new THREE.Shape(); shp.moveTo(-d / 2 - ov, 0); shp.quadraticCurveTo(-d / 4, rise * 0.62, 0, rise); shp.quadraticCurveTo(d / 4, rise * 0.62, d / 2 + ov, 0); shp.lineTo(d / 2 + ov - 0.15, -0.12); shp.quadraticCurveTo(d / 4, rise * 0.5, 0, rise - 0.15); shp.quadraticCurveTo(-d / 4, rise * 0.5, -d / 2 - ov + 0.15, -0.12); shp.closePath();
+      const g = new THREE.ExtrudeGeometry(shp, { depth: w + ov * 2, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3, curveSegments: 16 });
+      g.translate(0, 0, -(w + ov * 2) / 2); g.rotateY(Math.PI / 2);
+      const r = new THREE.Mesh(g, roofM); r.position.set(x, h + 0.36, z); this.add(r);
+      // gable ends filled in
+      const gs = new THREE.Shape(); gs.moveTo(-d / 2, 0); gs.quadraticCurveTo(-d / 4, rise * 0.5, 0, rise - 0.18); gs.quadraticCurveTo(d / 4, rise * 0.5, d / 2, 0); gs.closePath();
+      for (const s of [-1, 1]) { const ge = new THREE.Mesh(new THREE.ShapeGeometry(gs, 12), wall); ge.position.set(x + s * (w / 2 + 0.01), h + 0.36, z); ge.rotation.y = s * Math.PI / 2; ge.material.side = THREE.DoubleSide; this.add(ge, false); }
+      // roof vents
+      for (let i = -1; i <= 1; i += 2) { const vx = x + i * w * 0.25; this.mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.6, 16), this.mats.metal, vx, h + rise + 0.45, z, 0, true); this.mesh(new THREE.SphereGeometry(0.3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), this.mats.metal, vx, h + rise + 0.72, z, 0, false); }
+      if (this.mission.snow) { const sn = new THREE.Mesh(new THREE.ExtrudeGeometry(shp, { depth: w + ov * 2 - 0.2, bevelEnabled: false, curveSegments: 16 }), this.mats.snowCap); sn.geometry.translate(0, 0, -(w + ov * 2 - 0.2) / 2); sn.geometry.rotateY(Math.PI / 2); sn.scale.set(1, 1, 0.98); sn.position.set(x, h + 0.47, z); this.add(sn, false); }
+    }
+    // windows with frames and sills on the long sides
     const winM = this.mission.night ? this.mats.glowWin : this.mats.glass;
     const n = Math.max(1, Math.floor(w / 3.2));
     for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
       if (opts.noWin && opts.noWin === s) continue;
-      const wx = x - w / 2 + (i + 0.5) * (w / n);
-      this.mesh(this.geo.rb(1.4, 0.9, 0.12, 0.05), (i + s) % 3 === 0 ? this.mats.glass : winM, wx, h * 0.62, z + s * (d / 2 + 0.02), 0, false);
-      this.mesh(this.geo.rb(1.6, 0.1, 0.25, 0.04), this.mats.concrete, wx, h * 0.62 - 0.52, z + s * (d / 2 + 0.06), 0, false);
+      const wx = x - w / 2 + (i + 0.5) * (w / n); const wz = z + s * (d / 2 + 0.02);
+      if (i === Math.floor(n / 2) && s === (opts.doorSide || 1)) {
+        // door, frame and a curved canopy over it
+        this.mesh(this.geo.rb(1.5, 2.3, 0.14, 0.06), trim, wx, 1.35, wz, 0, false);
+        this.mesh(this.geo.rb(1.2, 2.1, 0.16, 0.05), M('#3a4048', { roughness: 0.5, metalness: 0.4 }), wx, 1.27, wz + s * 0.02, 0, false);
+        this.mesh(new THREE.SphereGeometry(0.05, 10, 8), this.mats.metal, wx + 0.42, 1.25, wz + s * 0.12, 0, false);
+        const can = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.9, 24, 1, false, 0, Math.PI), roofM); can.rotation.set(0, 0, Math.PI / 2); can.scale.set(1, 0.4, 1); can.position.set(wx, 2.65, wz + s * 0.45); this.add(can);
+        continue;
+      }
+      this.mesh(this.geo.rb(1.6, 1.1, 0.1, 0.05), trim, wx, h * 0.62 + 0.2, wz, 0, false);
+      this.mesh(this.geo.rb(1.4, 0.9, 0.14, 0.05), (i + s) % 3 === 0 ? this.mats.glass : winM, wx, h * 0.62 + 0.2, wz, 0, false);
+      this.mesh(new THREE.CapsuleGeometry(0.06, 1.5, 4, 10), this.mats.concrete, wx, h * 0.62 - 0.38, wz + s * 0.08, 0, false).rotation.z = Math.PI / 2;
     }
-    this.world.box(x, z, w, d, h + 0.4);
+    // downpipes
+    for (const sx of [-1, 1]) this.mesh(new THREE.CylinderGeometry(0.06, 0.06, h, 10), this.mats.metal, x + sx * (w / 2 - 0.45), h / 2 + 0.2, z + (d / 2 + 0.1), 0, false);
+    this.world.box(x, z, w + 0.4, d + 0.4, h + 0.6);
   }
   crate(x, z, s = 1.2, ry = 0, stack = 1) {
     // cover pieces: cable spools, sandbag walls and tarp-covered stacks, never bare boxes
@@ -438,6 +472,9 @@ function buildWhiteout(L, diff) {
   L.building(14, 28, 6, 4, 3, M('#ffffff', { map: tex.concrete(), roughness: 0.95 }), '#3b4652');
   [[20, 34], [22, 32]].forEach(p => L.barrel(p[0], p[1], '#c9a24a'));
   const tank = L.mesh(new THREE.CapsuleGeometry(1.1, 3.5, 8, 18), M('#d9dde2', { roughness: 0.4, metalness: 0.4 }), -14, 1.4, 34); tank.rotation.z = Math.PI / 2;
+  for (const tx of [-15.6, -12.4]) { const cr = L.mesh(new THREE.TorusGeometry(1.15, 0.12, 10, 24, Math.PI), L.mats.dark, tx, 1.4, 34, Math.PI / 2, true); cr.rotation.set(Math.PI, Math.PI / 2, 0); L.mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.6, 10), L.mats.dark, tx, 0.3, 34.9, 0, false); L.mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.6, 10), L.mats.dark, tx, 0.3, 33.1, 0, false); }
+  tank.position.y = 1.55;
+  for (let i = 0; i < 7; i++) L.mesh(new THREE.CapsuleGeometry(0.025, 0.5, 4, 8), L.mats.metal, -11.6, 0.4 + i * 0.36, 35.0, 0, false).rotation.z = Math.PI / 2;
   L.world.box(-14, 34, 5.8, 2.4, 2.6);
   // antenna array west
   for (let i = 0; i < 4; i++) { L.mesh(new THREE.CylinderGeometry(0.06, 0.09, 8, 8), L.mats.metal, -44 + i * 3, 4, -8 + (i % 2) * 2.5, 0, true); L.mesh(new THREE.SphereGeometry(0.15, 10, 8), L.mats.red, -44 + i * 3, 8.1, -8 + (i % 2) * 2.5, 0, false); L.world.circle(-44 + i * 3, -8 + (i % 2) * 2.5, 0.15, 8); }
