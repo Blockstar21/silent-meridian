@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic, setAmbience, updateAmbience }
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 46';
+const BUILD = 'Update 47';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -366,6 +366,21 @@ function update(dt) {
   if (Math.abs(camera.fov - fov) > 0.05 && !vrOn) { camera.fov = fov; camera.updateProjectionMatrix(); }
   // guards
   for (const g of game.guards) g.update(dt);
+  // breath in the cold: guards close by puff a little vapour every few seconds
+  if (game.mission.snow) for (const g of game.guards) {
+    if (g.dead || g.pos.distanceTo(p.pos) > 18) continue;
+    g.breathT = (g.breathT ?? Math.random() * 3) - dt;
+    if (g.breathT <= 0) {
+      g.breathT = (g.state === 'alert' ? 1.2 : 2.6) + Math.random() * 0.8;
+      const fwd = new THREE.Vector3(Math.sin(g.yaw), 0, Math.cos(g.yaw));
+      const mouth = g.pos.clone().add(new THREE.Vector3(0, (g.fig && g.fig.tall ? 1.55 * g.fig.tall : 1.58) - (g.crouchK || 0) * 0.5, 0)).addScaledVector(fwd, 0.16);
+      for (let i = 0; i < 3; i++) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xf2f6fa, transparent: true, depthWrite: false, opacity: 0.22 }));
+        sp.position.copy(mouth); sp.scale.setScalar(0.05); fxGroup().add(sp);
+        game.fx.push({ o: sp, v: fwd.clone().multiplyScalar(0.35 + Math.random() * 0.2).add(new THREE.Vector3((Math.random() - 0.5) * 0.08, 0.06 + Math.random() * 0.06, (Math.random() - 0.5) * 0.08)), t: 0, life: 0.9, g: -0.05, grow: 2.6, a0: 0.22 });
+      }
+    }
+  }
   // loot bodies
   for (const g of game.guards) if (g.dead && !g.looted && g.pos.distanceTo(p.pos) < 1.4) {
     g.looted = true; sfxPlay.pickup();
