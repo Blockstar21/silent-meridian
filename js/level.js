@@ -709,7 +709,7 @@ function buildWhiteout(L, diff) {
 }
 
 function buildDocks(L, diff) {
-  L.ground(tex.asphalt(), 26, '#c4c9ce', 0.42, 0.1);
+  L.ground(tex.asphalt(), 26, '#c4c9ce', 0.3, 0.18);
   L.weather('rain');
   // water and quay edge to the north
   const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 160), M('#ffffff', { map: tex.water(), roughness: 0.05, metalness: 0.6 }));
@@ -725,7 +725,7 @@ function buildDocks(L, diff) {
   L.world.box(0, -52, 120, 4, 1, -1, { ray: false, see: false });
   // rain puddles that mirror the lamps
   const pudM = M('#1c2631', { roughness: 0.03, metalness: 0.6, transparent: true, opacity: 0.6 });
-  for (let i = 0; i < 26; i++) { const px = (Math.random() - 0.5) * 100, pz = (Math.random() - 0.5) * 95 + 2; const g = new THREE.CircleGeometry(1 + Math.random() * 2.2, 28); const pa = g.attributes.position; for (let k = 1; k < pa.count; k++) { const f = 0.75 + Math.random() * 0.4; pa.setX(k, pa.getX(k) * f * 1.4); pa.setY(k, pa.getY(k) * f); } const pd = new THREE.Mesh(g, pudM); pd.rotation.set(-Math.PI / 2, 0, Math.random() * 3); pd.position.set(px, 0.015, pz); pd.receiveShadow = true; L.root.add(pd); }
+  for (let i = 0; i < 40; i++) { const px = (Math.random() - 0.5) * 100, pz = (Math.random() - 0.5) * 95 + 2; const g = new THREE.CircleGeometry(1 + Math.random() * 2.2, 28); const pa = g.attributes.position; for (let k = 1; k < pa.count; k++) { const f = 0.75 + Math.random() * 0.4; pa.setX(k, pa.getX(k) * f * 1.4); pa.setY(k, pa.getY(k) * f); } const pd = new THREE.Mesh(g, pudM); pd.rotation.set(-Math.PI / 2, 0, Math.random() * 3); pd.position.set(px, 0.015, pz); pd.receiveShadow = true; L.root.add(pd); }
   // ship along the quay (west) and the extraction boat (east)
   // cargo ship: a lofted hull with a sheer line, a waterline split, a deckhouse, funnel and mast
   {
@@ -811,6 +811,12 @@ function buildDocks(L, diff) {
   L.building(26, 18, 10, 7, 3.6, M('#ffffff', { map: tex.concrete(), roughness: 0.9 }), '#2a313a');
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshStandardMaterial({ map: tex.sign('DOCK OFFICE', '#0b1420', '#e8b04a', 'do'), emissive: '#fff', emissiveMap: tex.sign('DOCK OFFICE', '#0b1420', '#e8b04a', 'do'), emissiveIntensity: 0.8 }));
   sg.position.set(26, 4.4, 21.6); L.add(sg, false);
+  { // dock office detail: an air-con unit, steps, a lit window and a bench under the sign
+    const ac = L.mesh(L.geo.rb(1.1, 0.8, 0.6, 0.08), M('#c9ccd0', { roughness: 0.5, metalness: 0.4 }), 29.5, 2.4, 21.8); const fan = new THREE.Mesh(new THREE.CircleGeometry(0.28, 20), M('#2a2d30')); fan.position.set(29.5, 2.4, 22.11); L.root.add(fan);
+    for (let i = 0; i < 3; i++) L.mesh(L.geo.rb(1.8, 0.15, 0.4, 0.04), L.mats.concrete, 26, 0.08 + i * 0.15, 22.4 - i * 0.35);
+    const lw = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.9), new THREE.MeshStandardMaterial({ color: '#1a1408', emissive: '#ffcf8a', emissiveIntensity: 1.0 })); lw.position.set(22.8, 1.9, 21.56); L.root.add(lw);
+    const bench = L.mesh(L.geo.rb(1.6, 0.08, 0.45, 0.03), L.mats.wood, 23.5, 0.45, 22.3); for (const bx of [22.9, 24.1]) L.mesh(L.geo.rb(0.06, 0.45, 0.4, 0.02), L.mats.dark, bx, 0.22, 22.3);
+  }
   L.building(40, 44, 8, 6, 3, M('#ffffff', { map: tex.concrete(), roughness: 0.9 }), '#5a2a22'); // gatehouse
   // forklift parked by the warehouse
   {
