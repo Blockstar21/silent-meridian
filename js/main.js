@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic, setAmbience, updateAmbience }
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 24';
+const BUILD = 'Update 25';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -164,7 +164,7 @@ function environment() {
 }
 const SKIES = {
   dusk: { top: 0x3b5584, hor: 0xf0a868, sun: 0xffc286, fog: 0xd9a57c, hemi: [0xffd6ae, 0x6b4a34, 0.95], light: [0xffb878, 2.6], pos: [-70, 16, -45], env: 0.5, exp: 1.08, stars: 0 },
-  twilight: { top: 0x121a3a, hor: 0x7a5576, sun: 0xd8b8ff, fog: 0x2a2744, hemi: [0x9aa0d8, 0x2a2018, 1.25], light: [0xc8b8ff, 1.1], pos: [40, 30, -50], env: 0.18, exp: 1.25, stars: 1 }
+  twilight: { top: 0x121a3a, hor: 0x7a5576, sun: 0xd8b8ff, fog: 0x2a2744, hemi: [0xa8aee0, 0x3a3024, 1.5], light: [0xc8b8ff, 1.1], pos: [40, 30, -50], env: 0.18, exp: 1.25, stars: 1 }
 };
 function skyDome(scene, night, sunDir, preset) {
   const P = preset && SKIES[preset];

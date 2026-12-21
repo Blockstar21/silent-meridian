@@ -1027,7 +1027,7 @@ function hedge(L, x, z, len, alongX, h = 2.1) {
   L.world.box(x, z, w, d, h);
 }
 function topiary(L, x, z, s = 1) {
-  const leaf = L.mats.leaf; L.mesh(new THREE.CylinderGeometry(0.45 * s, 0.55 * s, 0.6 * s, 18), M('#8a5a3a', { roughness: 0.8 }), x, 0.3 * s, z);
+  const leaf = L.mats.leaf; L.mesh(new THREE.LatheGeometry([[0, 0], [0.42, 0], [0.5, 0.05], [0.58, 0.55], [0.62, 0.6], [0.5, 0.62]].map(q => new THREE.Vector2(q[0] * s, q[1] * s)), 24), M('#7a6a5a', { map: tex.concrete(), roughness: 0.8 }), x, 0, z);
   const b = L.mesh(new THREE.IcosahedronGeometry(0.8 * s, 3), leaf, x, 1.35 * s, z); L.world.circle(x, z, 0.7 * s, 2 * s);
 }
 function cypress(L, x, z, h = 6) {
@@ -1058,7 +1058,7 @@ function stringLights(L, pts) {
 function buildGardens(L, diff) {
   L.ground(tex.grass(), 34, '#9ab27a', 0.96);
   L.weather('fireflies');
-  L.mats.leaf = M('#ffffff', { map: tex.grass(), color: '#4f7038', roughness: 0.95 });
+  L.mats.leaf = M('#ffffff', { map: tex.grass(), color: '#6c8f4c', roughness: 0.9 });
   L.mountains(10, 140, 190, false);
   // the lake to the east, with a low stone wall and a pier
   const water = new THREE.Mesh(new THREE.PlaneGeometry(120, 220), M('#ffffff', { map: tex.water(), color: '#6c74a8', roughness: 0.04, metalness: 0.7 }));

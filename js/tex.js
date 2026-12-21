@@ -40,7 +40,7 @@ export const tex = {
   }),
   paving: () => make('paving', 512, 512, (g, w, h) => {
     g.fillStyle = '#b9ab95'; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 64) for (let x = (y / 64 % 2) * 32; x < w; x += 64) { g.fillStyle = `rgb(${170 + rnd(-14, 14)},${158 + rnd(-14, 14)},${138 + rnd(-12, 12)})`; g.fillRect(x + 2, y + 2, 60, 60); }
+    for (let y = 0; y < h; y += 64) for (let x = (y / 64 % 2) * 32; x < w; x += 64) { const v = rnd(-12, 12); g.fillStyle = `rgb(${172 + v},${160 + v},${140 + v})`; g.fillRect(x + 2, y + 2, 60, 60); }
     speckle(g, w, h, 5000, ['#6d6252', '#e4d9c4'], 2); blotch(g, w, h, 40, '#5f6a40', 6, 30, 0.15);
   }),
   snow: () => make('snow', 512, 512, (g, w, h) => {
