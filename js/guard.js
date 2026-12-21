@@ -313,8 +313,15 @@ export class Guard {
     // feet stay level with the ground
     f.lL.an.rotation.x = -(f.lL.th.rotation.x + f.lL.kn.rotation.x) * 0.9;
     f.lR.an.rotation.x = -(f.lR.th.rotation.x + f.lR.kn.rotation.x) * 0.9;
-    // breathing idle
+    // breathing, weight shifting from foot to foot and the odd glance about when standing
     f.torso.scale.y = 1 + Math.sin(this.lookT * 2.2) * 0.008;
+    if (!walk) {
+      const sway = Math.sin(this.lookT * 0.7 + this.id) * 0.5 + 0.5;
+      f.hips.position.x = (sway - 0.5) * 0.03; f.hips.rotation.z = (sway - 0.5) * 0.05;
+      f.lL.th.rotation.z = (sway - 0.5) * 0.06; f.lR.th.rotation.z = (sway - 0.5) * 0.06;
+      f.lL.kn.rotation.x = Math.max(f.lL.kn.rotation.x, (1 - sway) * 0.12); f.lR.kn.rotation.x = Math.max(f.lR.kn.rotation.x, sway * 0.12);
+      if (!aim) { f.head.rotation.y += Math.sin(this.lookT * 0.37 + this.id * 2) * 0.35 * Math.max(0, Math.sin(this.lookT * 0.21 + this.id)); f.head.rotation.x += Math.sin(this.lookT * 0.5) * 0.05; }
+    } else { f.hips.position.x = 0; f.hips.rotation.z = 0; f.lL.th.rotation.z = 0; f.lR.th.rotation.z = 0; }
     // hit reactions
     if (this.flinch > 0) {
       this.flinch -= dt; const q = Math.sin(this.flinch / 0.35 * Math.PI);

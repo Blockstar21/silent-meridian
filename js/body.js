@@ -275,7 +275,20 @@ export function buildHuman(styleName, seed, flashTex) {
   const flash = new THREE.Mesh(g.flash, new THREE.MeshBasicMaterial({ map: flashTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   flash.position.set(0, 0.006, 0.52); flash.visible = false; gun.add(flash);
   const flash2 = flash.clone(); flash2.rotation.y = Math.PI / 2; flash.add(flash2);
-  return { root, body, hips, torso, head, aL, aR, lL, lR, gun, flash, hit };
+  // no two guards built quite the same: height, build and gear vary
+  const rnd = k => { const x = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  const tall = 0.94 + rnd(1) * 0.12, broad = 0.93 + rnd(2) * 0.15;
+  body.scale.set(broad, tall, 0.96 + (broad - 1) * 0.6);
+  if (st.hood && rnd(3) > 0.35) { // knitted scarf wound round the neck, one tail hanging
+    const sc = mat(['#7a2a2a', '#2f4f6f', '#5a5a32', '#444a52'][seed % 4], { map: tex.fabric(['#7a2a2a', '#2f4f6f', '#5a5a32', '#444a52'][seed % 4], 'scarf' + seed % 4), roughness: 1 });
+    const w = M(new THREE.TorusGeometry(0.08, 0.035, 10, 24), sc, torso, 0, 0.6, 0.005); w.rotation.x = Math.PI / 2 - 0.1; w.scale.set(1.05, 1, 0.9);
+    const tail = M(new THREE.CapsuleGeometry(0.03, 0.2, 4, 10), sc, torso, 0.05, 0.48, 0.13); tail.scale.set(1.2, 1, 0.45); tail.rotation.z = 0.12;
+  }
+  if (!st.noVest && rnd(4) > 0.5) { // a mag pouch or grenade on the belt, a knife on the thigh
+    const kn = M(new THREE.CapsuleGeometry(0.015, 0.12, 4, 8), gunD, hips, -0.17, -0.12, 0.02); kn.rotation.z = 0.1;
+  }
+  if (st.head === 'cap' && rnd(5) > 0.5) { const g2 = M(new THREE.CapsuleGeometry(0.008, 0.05, 3, 6), mat('#202020', { roughness: 0.2, metalness: 0.4 }), face, 0, 0.018, 0.103); g2.rotation.z = Math.PI / 2; } // glasses bar
+  return { root, body, hips, torso, head, aL, aR, lL, lR, gun, flash, hit, tall };
 }
 
 // ---------------------------------------------------------------- two-bone arm IK
