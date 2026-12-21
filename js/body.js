@@ -163,7 +163,7 @@ export function buildHuman(styleName, seed, flashTex) {
   const acc = mat(st.accent, { roughness: 0.5 });
   const boot = mat(st.boots, { roughness: 0.55 });
   const glove = mat(st.glove, { roughness: 0.65 });
-  const gunM = mat('#24282d', { roughness: 0.38, metalness: 0.55 });
+  const gunM = mat('#2a2e33', { roughness: 0.42, metalness: 0.6, map: tex.metal() });
   const gunD = mat('#15171a', { roughness: 0.6, metalness: 0.2 });
   const eyeW = mat('#f2efe9', { roughness: 0.25 });
   const irisM = new THREE.MeshBasicMaterial({ color: ['#3b2a1a', '#2a5a7a', '#4a6a3a', '#1a1410'][seed % 4] });
@@ -294,7 +294,14 @@ export function buildHuman(styleName, seed, flashTex) {
   const hg = M(g.handguard, gunD, gun, 0, 0.004, 0.15); hg.rotation.x = -Math.PI / 2;
   for (let i = 0; i < 4; i++) { const r = M(new THREE.TorusGeometry(0.025, 0.004, 6, 14), gunM, gun, 0, 0.004, 0.18 + i * 0.035); }
   const br = M(g.barrel, gunM, gun, 0, 0.006, 0.4); br.rotation.x = Math.PI / 2;
-  M(g.mag, gunD, gun, 0, -0.085, 0.05).rotation.x = 0.25;
+  { // a curved magazine and a canvas sling hanging under the rifle
+    const mc = new THREE.Shape(); mc.moveTo(-0.022, 0); mc.lineTo(0.022, 0); mc.quadraticCurveTo(0.03, -0.09, 0.055, -0.15); mc.lineTo(0.012, -0.16); mc.quadraticCurveTo(-0.008, -0.09, -0.022, 0);
+    const mg = new THREE.ExtrudeGeometry(mc, { depth: 0.026, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 8 }); mg.translate(0, 0, -0.013); mg.rotateY(Math.PI / 2);
+    M(mg, gunD, gun, 0, -0.03, 0.06);
+    const slingM = mat(st.vest, { roughness: 0.95 });
+    const sc = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.028, -0.02, 0.28), new THREE.Vector3(0.05, -0.2, 0.02), new THREE.Vector3(0.03, -0.03, -0.32));
+    const sl = new THREE.Mesh(new THREE.TubeGeometry(sc, 20, 0.008, 5), slingM); sl.scale.set(1, 1, 1); gun.add(sl);
+  }
   M(g.grip, gunD, gun, 0, -0.06, -0.06).rotation.x = -0.35;
   M(g.stock, gunD, gun, 0, -0.012, -0.24).rotation.x = Math.PI / 2 + 0.08;
   const op = M(g.optic, gunD, gun, 0, 0.05, 0.0); op.rotation.x = Math.PI / 2;
