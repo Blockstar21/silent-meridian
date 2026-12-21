@@ -1,0 +1,282 @@
+import * as THREE from 'three';
+import { tex } from './tex.js';
+
+// Sculpted human figures. Every body part is a lathed or deformed shape (no boxes),
+// joined at hidden joint spheres so the figure bends without gaps.
+
+// lathe a profile [[radius, y], ...] then shape the cross-section with fn(x, y, z) -> [x, y, z]
+function lathe(profile, segs, fn) {
+  const pts = profile.map(p => new THREE.Vector2(Math.max(0.0005, p[0]), p[1]));
+  const g = new THREE.LatheGeometry(pts, segs);
+  if (fn) {
+    const a = g.attributes.position;
+    for (let i = 0; i < a.count; i++) { const r = fn(a.getX(i), a.getY(i), a.getZ(i)); a.setXYZ(i, r[0], r[1], r[2]); }
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function sculpt(g, fn) {
+  const a = g.attributes.position;
+  for (let i = 0; i < a.count; i++) { const r = fn(a.getX(i), a.getY(i), a.getZ(i)); a.setXYZ(i, r[0], r[1], r[2]); }
+  g.computeVertexNormals(); return g;
+}
+const sm = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+// LatheGeometry profiles run bottom to top; flip so limbs hang down from the joint
+function limb(profile, segs, fn) { return lathe(profile.slice().reverse(), segs, fn); }
+
+const G = {};
+function geos() {
+  if (G.ok) return G; G.ok = true;
+  // torso, pelvis up to the neck, with shoulders, chest, waist and seat shaped in
+  G.torso = lathe([[0.02, -0.15], [0.12, -0.13], [0.16, -0.06], [0.168, 0.02], [0.152, 0.12], [0.15, 0.2], [0.162, 0.3], [0.17, 0.39], [0.172, 0.45], [0.16, 0.5], [0.12, 0.555], [0.07, 0.6], [0.055, 0.62]], 28, (x, y, z) => {
+    const wx = 1.18 + 0.2 * sm(0.3, 0.47, y) - 0.06 * sm(0.05, 0.15, y) * (1 - sm(0.2, 0.35, y)) - 0.35 * sm(0.5, 0.6, y);
+    let dz = 0.78 - 0.08 * sm(0.0, 0.14, y) * (1 - sm(0.22, 0.34, y));
+    if (z > 0) dz *= 1 + 0.12 * sm(0.22, 0.34, y) * (1 - sm(0.42, 0.5, y)); // chest
+    if (z < 0) dz *= 1 + 0.1 * (1 - sm(-0.1, 0.06, y)) * sm(-0.14, -0.08, y) + 0.06 * sm(0.3, 0.42, y) * (1 - sm(0.48, 0.55, y)); // seat, upper back
+    return [x * wx, y, z * dz];
+  });
+  // vest shell: covers chest and belly, sits slightly proud of the jacket
+  G.vest = lathe([[0.168, 0.07], [0.168, 0.12], [0.172, 0.22], [0.182, 0.33], [0.184, 0.42], [0.17, 0.47]], 28, (x, y, z) => {
+    const wx = 1.2 + 0.12 * sm(0.3, 0.45, y), dz = (z > 0 ? 0.9 + 0.06 * sm(0.22, 0.34, y) : 0.84);
+    return [x * wx, y, z * dz];
+  });
+  G.vest.attributes.position && (G.vestOpen = true);
+  // jacket hem that flares over the hips
+  G.hem = lathe([[0.19, -0.2], [0.178, -0.12], [0.17, -0.04], [0.166, 0.02]], 28, (x, y, z) => [x * 1.17, y, z * (z > 0 ? 0.86 : 0.92)]);
+  G.belt = new THREE.TorusGeometry(0.17, 0.022, 8, 32); sculpt(G.belt, (x, y, z) => [x * 1.18, y * 0.8, z]);
+  G.collar = new THREE.TorusGeometry(0.075, 0.03, 10, 24);
+  G.neck = limb([[0.052, 0], [0.05, -0.05], [0.058, -0.1]], 16);
+  // head: egg-shaped skull, tapering jaw, chin, flat back, cheekbones
+  G.head = sculpt(new THREE.SphereGeometry(0.1, 36, 28), (x, y, z) => {
+    y *= 1.2; z *= 1.08;
+    const low = 1 - sm(-0.02, -0.12, y);
+    x *= 0.92 * (0.78 + 0.22 * low) + 0.03 * sm(-0.01, 0.03, y) * (1 - sm(0.03, 0.07, y)) * (z > 0 ? 1 : 0);
+    if (y < -0.05 && z > 0) z += 0.012 * sm(-0.05, -0.1, y); // chin
+    if (z < -0.06) z = -0.06 + (z + 0.06) * 0.7; // flatter back
+    if (z > 0.04 && Math.abs(x) < 0.05 && y > -0.03 && y < 0.03) z -= 0.006; // eye sockets
+    return [x, y, z];
+  });
+  G.nose = lathe([[0.001, 0.0], [0.012, 0.004], [0.014, 0.016], [0.01, 0.03], [0.005, 0.045], [0.001, 0.05]], 12, (x, y, z) => [x * 0.9, y, z * 0.75]);
+  G.eye = new THREE.SphereGeometry(0.0135, 14, 10);
+  G.iris = new THREE.CircleGeometry(0.0068, 14);
+  G.lid = new THREE.SphereGeometry(0.0145, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.42);
+  G.brow = new THREE.CapsuleGeometry(0.0055, 0.028, 4, 8);
+  G.lip = sculpt(new THREE.TorusGeometry(0.018, 0.0055, 8, 20), (x, y, z) => [x * 1.15, y * 0.55, z * 0.6]);
+  G.ear = sculpt(new THREE.SphereGeometry(0.022, 14, 10), (x, y, z) => [x * 0.45, y * 1.35, z]);
+  G.hair = new THREE.SphereGeometry(0.104, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.42);
+  G.helmet = sculpt(new THREE.SphereGeometry(0.128, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.53), (x, y, z) => [x * 0.98, y * 1.06, z * 1.08]);
+  G.helmetRim = sculpt(new THREE.TorusGeometry(0.127, 0.011, 8, 40), (x, y, z) => [x * 0.98, y, z * 1.08]);
+  G.nvg = new THREE.CapsuleGeometry(0.014, 0.03, 4, 10);
+  G.capCrown = sculpt(new THREE.SphereGeometry(0.112, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.46), (x, y, z) => [x * 0.95, y * 1.1, z * 1.06]);
+  G.capBill = sculpt(new THREE.CylinderGeometry(0.075, 0.075, 0.008, 24, 1, false, -Math.PI / 2, Math.PI), (x, y, z) => [x, y - z * z * 1.2, z * 0.95]);
+  G.goggleBand = sculpt(new THREE.CylinderGeometry(0.106, 0.106, 0.022, 36, 1, true), (x, y, z) => [x * 0.93, y, z * 1.1]);
+  G.goggleLens = sculpt(new THREE.SphereGeometry(0.03, 16, 12), (x, y, z) => [x * 1.35, y * 0.8, z * 0.55]);
+  G.balaclava = sculpt(new THREE.SphereGeometry(0.106, 32, 20, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), (x, y, z) => [x * 0.98, y * 1.25, z * 1.12]);
+  G.hood = sculpt(new THREE.TorusGeometry(0.1, 0.045, 12, 28, Math.PI * 1.3), (x, y, z) => [x, y, z]);
+  // arms
+  G.deltoid = sculpt(new THREE.SphereGeometry(0.075, 18, 14), (x, y, z) => [x * 0.95, y * 1.1, z]);
+  G.upper = limb([[0.068, 0], [0.07, -0.05], [0.063, -0.13], [0.054, -0.22], [0.05, -0.29]], 18, (x, y, z) => [x, y, z * (z > 0 ? 1.05 : 0.95)]);
+  G.elbow = new THREE.SphereGeometry(0.05, 14, 10);
+  G.fore = limb([[0.049, 0], [0.054, -0.05], [0.05, -0.12], [0.041, -0.2], [0.035, -0.255]], 18, (x, y, z) => [x * 1.08, y, z * 0.92]);
+  G.cuff = limb([[0.04, 0.0], [0.043, -0.03], [0.041, -0.05]], 16);
+  G.palm = sculpt(new THREE.SphereGeometry(0.042, 16, 12), (x, y, z) => [x * 1.05, y * 1.15, z * 0.55]);
+  G.finger = new THREE.CapsuleGeometry(0.0095, 0.028, 4, 8);
+  G.thumb = new THREE.CapsuleGeometry(0.011, 0.03, 4, 8);
+  // legs
+  G.thigh = limb([[0.1, 0.02], [0.106, -0.06], [0.1, -0.16], [0.085, -0.3], [0.068, -0.42], [0.06, -0.45]], 20, (x, y, z) => [x, y, z * (z > 0 ? 1.08 : 0.98)]);
+  G.knee = new THREE.SphereGeometry(0.06, 14, 10);
+  G.kneePad = sculpt(new THREE.SphereGeometry(0.066, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), (x, y, z) => [x, y * 0.6, z]);
+  G.calf = limb([[0.056, 0], [0.066, -0.08], [0.064, -0.14], [0.05, -0.26], [0.042, -0.38], [0.044, -0.42]], 18, (x, y, z) => [x, y, z < 0 ? z * (1 + 0.25 * sm(-0.02, -0.12, y) * (1 - sm(-0.18, -0.28, y))) : z * 0.92]);
+  G.bootShaft = limb([[0.056, 0.03], [0.058, -0.06], [0.06, -0.1]], 18);
+  G.boot = sculpt(new THREE.CapsuleGeometry(0.052, 0.16, 8, 18), (x, y, z) => {
+    // capsule lies along z after we swap axes; toe rounded, heel square-ish, sole flat
+    let X = x * 1.05, Y = z * 0.82, Z = y;
+    if (Y < -0.025) Y = -0.025 - (Y + 0.025) * 0.15;
+    if (Z > 0.05) Y *= 1 - (Z - 0.05) * 2.2;
+    return [X, Y, Z];
+  });
+  G.sole = sculpt(new THREE.CapsuleGeometry(0.056, 0.17, 6, 18), (x, y, z) => [x * 1.05, Math.max(-0.008, Math.min(0.008, z)), y]);
+  // gear
+  G.pouch = sculpt(new THREE.SphereGeometry(0.045, 14, 10), (x, y, z) => [x * 1.0, y * 1.25, z * 0.6]);
+  G.radio = new THREE.CapsuleGeometry(0.018, 0.07, 4, 10);
+  G.antenna = new THREE.CylinderGeometry(0.003, 0.003, 0.18, 5);
+  // rifle (rounded parts)
+  G.receiver = new THREE.CapsuleGeometry(0.028, 0.22, 6, 14);
+  G.handguard = limb([[0.026, 0], [0.024, -0.18]], 14);
+  G.barrel = new THREE.CylinderGeometry(0.009, 0.009, 0.16, 10);
+  G.mag = sculpt(new THREE.CapsuleGeometry(0.016, 0.11, 4, 10), (x, y, z) => [x * 0.9, y, z * 1.6 + y * y * 1.5]);
+  G.grip = new THREE.CapsuleGeometry(0.016, 0.06, 4, 10);
+  G.stock = sculpt(new THREE.CapsuleGeometry(0.025, 0.12, 6, 12), (x, y, z) => [x * 0.7, y, z * 1.6]);
+  G.optic = new THREE.CapsuleGeometry(0.016, 0.06, 4, 10);
+  // hit volumes
+  G.hitHead = new THREE.SphereGeometry(0.15, 8, 6);
+  G.hitTorso = new THREE.CylinderGeometry(0.22, 0.2, 0.66, 8);
+  G.hitLimb = new THREE.CylinderGeometry(0.09, 0.09, 0.48, 6);
+  G.flash = new THREE.PlaneGeometry(0.3, 0.3);
+  return G;
+}
+
+const STYLES = {
+  snow: { suit: '#e6e9ed', pants: '#8e9aa6', vest: '#5d6670', accent: '#1fa89b', boots: '#2b2f35', head: 'balaclava', glove: '#2b2f35', hood: true },
+  snowOfficer: { suit: '#3c4652', pants: '#2f3842', vest: '#2a313a', accent: '#c9a24a', boots: '#1d2126', head: 'cap', glove: '#1d2126', hood: true, noVest: true },
+  dock: { suit: '#2a3544', pants: '#222b36', vest: '#1a222c', accent: '#1fa89b', boots: '#15181c', head: 'helmet', glove: '#15181c' },
+  dockOfficer: { suit: '#4d4339', pants: '#2c2925', vest: '#2a2520', accent: '#c9a24a', boots: '#15181c', head: 'cap', glove: '#2a2520', noVest: true }
+};
+const SKINS = ['#e3b896', '#c68d65', '#8d5a3b', '#f1ccab', '#a9744d', '#6e4430'];
+const HAIR = ['#2a1d15', '#3b2a1e', '#111111', '#6b4a2e', '#8a8a8a'];
+
+function mat(c, o = {}) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.75, metalness: 0 }, o)); }
+const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+
+export function buildHuman(styleName, seed, flashTex) {
+  const g = geos();
+  const st = STYLES[styleName] || STYLES.dock;
+  const skinC = SKINS[seed % SKINS.length];
+  const skin = mat(skinC, { roughness: 0.58 });
+  const suit = mat('#ffffff', { map: tex.fabric(st.suit, styleName + 's'), roughness: 0.92 });
+  const pants = mat('#ffffff', { map: tex.fabric(st.pants, styleName + 'p'), roughness: 0.92 });
+  const vest = mat(st.vest, { map: tex.fabric(st.vest, styleName + 'v'), roughness: 0.8 });
+  const acc = mat(st.accent, { roughness: 0.5 });
+  const boot = mat(st.boots, { roughness: 0.55 });
+  const glove = mat(st.glove, { roughness: 0.65 });
+  const gunM = mat('#24282d', { roughness: 0.38, metalness: 0.55 });
+  const gunD = mat('#15171a', { roughness: 0.6, metalness: 0.2 });
+  const eyeW = mat('#f2efe9', { roughness: 0.25 });
+  const irisM = new THREE.MeshBasicMaterial({ color: ['#3b2a1a', '#2a5a7a', '#4a6a3a', '#1a1410'][seed % 4] });
+  const hairM = mat(HAIR[seed % HAIR.length], { roughness: 0.95 });
+  const lipM = mat(new THREE.Color(skinC).multiplyScalar(0.82), { roughness: 0.5 });
+  const M = (geo, m, p, x = 0, y = 0, z = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = true; p.add(me); return me; };
+  const H = (geo, part, p, x = 0, y = 0, z = 0) => { const me = new THREE.Mesh(geo, hitMat); me.position.set(x, y, z); me.userData.part = part; me.userData.isGuardHit = true; p.add(me); hit.push(me); return me; };
+  const hit = [];
+  const root = new THREE.Group();
+  const body = new THREE.Group(); root.add(body);
+  const hips = new THREE.Group(); hips.position.y = 0.97; body.add(hips);
+  const torso = new THREE.Group(); torso.position.y = 0.05; hips.add(torso);
+  M(g.torso, suit, torso);
+  if (!st.noVest) {
+    M(g.vest, vest, torso);
+    for (let i = -1; i <= 1; i++) M(g.pouch, vest, torso, i * 0.085, 0.2, 0.152).rotation.x = -0.1;
+    const r = M(g.radio, gunD, torso, 0.12, 0.38, 0.135); r.rotation.z = 0.2; M(g.antenna, gunD, torso, 0.14, 0.48, 0.13);
+  } else {
+    // officer: jacket buttons and a sash of rank colour
+    for (let i = 0; i < 4; i++) M(new THREE.SphereGeometry(0.007, 8, 6), acc, torso, 0.0, 0.14 + i * 0.09, 0.128 + (i > 1 ? 0.012 : 0));
+    const ep = M(g.pouch, acc, torso, 0.2, 0.5, 0); ep.scale.set(0.9, 0.35, 1.3); ep.rotation.z = -0.3; const ep2 = ep.clone(); ep2.position.x = -0.2; ep2.rotation.z = 0.3; torso.add(ep2);
+  }
+  M(g.belt, gunD, torso, 0, 0.0, 0).rotation.x = Math.PI / 2;
+  if (st.hood || st.noVest) M(g.hem, suit, torso);
+  const buckle = M(new THREE.SphereGeometry(0.018, 10, 8), mat('#8a8f96', { metalness: 0.8, roughness: 0.3 }), torso, 0, 0, 0.155); buckle.scale.set(1.3, 1, 0.4);
+  M(g.pouch, gunD, torso, -0.17, 0.0, 0.06).scale.set(0.8, 0.8, 0.9);
+  M(g.collar, st.hood ? suit : vest, torso, 0, 0.56, 0).rotation.x = Math.PI / 2;
+  if (st.hood) { const h = M(g.hood, suit, torso, 0, 0.6, -0.07); h.rotation.set(-0.3, 0, Math.PI * 1.15); }
+  M(g.neck, skin, torso, 0, 0.7, 0);
+  // armband
+  H(g.hitTorso, 'torso', torso, 0, 0.24, 0);
+  // head
+  const head = new THREE.Group(); head.position.y = 0.73; torso.add(head);
+  const face = new THREE.Group(); face.position.set(0, 0.0, 0.0); head.add(face);
+  M(g.head, skin, face);
+  if (st.head !== 'balaclava') M(g.nose, skin, face, 0, -0.012, 0.1).rotation.x = Math.PI / 2 - 0.35;
+  for (const s of [-1, 1]) {
+    M(g.eye, eyeW, face, s * 0.036, 0.016, 0.083);
+    const ir = new THREE.Mesh(g.iris, irisM); ir.position.set(s * 0.036, 0.016, 0.097); face.add(ir);
+    const lid = M(g.lid, skin, face, s * 0.036, 0.018, 0.083); lid.rotation.x = -0.25;
+    const br = M(g.brow, hairM, face, s * 0.037, 0.039, 0.094); br.rotation.set(0, s * 0.15, Math.PI / 2 + s * 0.12);
+    const ear = M(g.ear, skin, face, s * 0.094, 0.0, -0.008); ear.rotation.y = s * 0.3;
+  }
+  if (st.head !== 'balaclava') M(g.lip, lipM, face, 0, -0.052, 0.088).rotation.x = -0.15;
+  if (st.head === 'balaclava') {
+    M(g.balaclava, mat('#2a2f36', { map: tex.fabric('#2a2f36', 'bala'), roughness: 0.95 }), face, 0, -0.005, 0.003);
+    const top = M(g.hair, mat('#2a2f36', { roughness: 0.95 }), face, 0, 0.032, -0.002); top.scale.set(1.04, 1.12, 1.1);
+    M(g.goggleBand, mat('#20252b', { roughness: 0.7, side: THREE.DoubleSide }), face, 0, 0.074, -0.004).rotation.x = 0.12;
+    for (const s of [-1, 1]) { const l = M(g.goggleLens, mat('#1b2a33', { roughness: 0.05, metalness: 0.6, emissive: '#0d3a40', emissiveIntensity: 0.4 }), face, s * 0.035, 0.078, 0.086); l.rotation.x = -0.5; }
+  } else {
+    const hr = M(g.hair, hairM, face, 0, 0.03, -0.008); hr.scale.set(1.0, 1.08, 1.06);
+  }
+  if (st.head === 'helmet') {
+    M(g.helmet, vest, face, 0, 0.022, -0.006);
+    M(g.helmetRim, gunD, face, 0, 0.022, -0.006).rotation.x = Math.PI / 2;
+    const n = M(g.nvg, gunD, face, 0, 0.1, 0.11); n.rotation.x = Math.PI / 2;
+    const strap = M(new THREE.TorusGeometry(0.085, 0.006, 6, 24, Math.PI), gunD, face, 0, -0.035, -0.01); strap.rotation.set(0, Math.PI / 2, Math.PI);
+  } else if (st.head === 'cap') {
+    M(g.capCrown, vest, face, 0, 0.03, -0.004);
+    M(g.capBill, vest, face, 0, 0.052, 0.09).rotation.x = 0.12;
+    M(new THREE.SphereGeometry(0.014, 10, 8), acc, face, 0, 0.1, 0.098).scale.set(1.2, 1, 0.4);
+  }
+  H(g.hitHead, 'head', head, 0, 0.01, 0);
+  // arms
+  function arm(side) {
+    const sh = new THREE.Group(); sh.position.set(side * 0.215, 0.46, -0.01); torso.add(sh);
+    M(g.deltoid, st.noVest ? suit : vest, sh, 0, -0.01, 0);
+    M(g.upper, suit, sh);
+    if (side < 0) { const b = M(new THREE.CylinderGeometry(0.069, 0.067, 0.05, 20, 1, true), mat(st.accent, { roughness: 0.5, side: THREE.DoubleSide }), sh, 0, -0.1, 0); }
+    const el = new THREE.Group(); el.position.y = -0.29; sh.add(el);
+    M(g.elbow, suit, el);
+    M(g.fore, suit, el);
+    const wr = new THREE.Group(); wr.position.y = -0.255; el.add(wr);
+    M(g.cuff, glove, wr, 0, 0.02, 0);
+    M(g.palm, glove, wr, 0, -0.045, 0.004);
+    for (let i = 0; i < 4; i++) {
+      const f = new THREE.Group(); f.position.set(-0.024 + i * 0.016, -0.075, 0.01); wr.add(f);
+      const a = M(g.finger, glove, f, 0, -0.012, 0); const k = new THREE.Group(); k.position.y = -0.03; k.rotation.x = 1.3; f.add(k); M(g.finger, glove, k, 0, -0.012, 0).scale.set(0.95, 0.85, 0.95);
+      f.rotation.x = 1.0;
+    }
+    const th = M(g.thumb, glove, wr, side * -0.032, -0.05, 0.022); th.rotation.set(0.6, 0, side * 0.7);
+    H(g.hitLimb, 'arm', sh, 0, -0.22, 0);
+    return { sh, el, wr };
+  }
+  const aL = arm(-1), aR = arm(1);
+  function leg(side) {
+    const th = new THREE.Group(); th.position.set(side * 0.098, -0.03, 0); hips.add(th);
+    M(g.thigh, pants, th);
+    const pk = M(g.pouch, pants, th, side * 0.085, -0.2, 0.01); pk.rotation.y = side * Math.PI / 2; pk.scale.set(1.1, 1.3, 0.8);
+    const kn = new THREE.Group(); kn.position.y = -0.44; th.add(kn);
+    M(g.knee, pants, kn);
+    const kp = M(g.kneePad, vest, kn, 0, 0.0, 0.035); kp.rotation.x = Math.PI / 2;
+    M(g.calf, pants, kn);
+    const an = new THREE.Group(); an.position.y = -0.43; kn.add(an);
+    M(g.bootShaft, boot, an, 0, 0.1, 0);
+    M(g.boot, boot, an, 0, -0.02, 0.045);
+    M(g.sole, gunD, an, 0, -0.045, 0.045);
+    H(g.hitLimb, 'leg', th, 0, -0.38, 0);
+    return { th, kn, an };
+  }
+  const lL = leg(-1), lR = leg(1);
+  // rifle, positioned in torso space; hands are placed on it by IK every frame
+  const gun = new THREE.Group(); torso.add(gun);
+  const rc = M(g.receiver, gunM, gun, 0, 0, 0); rc.rotation.x = Math.PI / 2; rc.scale.set(0.9, 1, 1.25);
+  const hg = M(g.handguard, gunD, gun, 0, 0.004, 0.15); hg.rotation.x = -Math.PI / 2;
+  for (let i = 0; i < 4; i++) { const r = M(new THREE.TorusGeometry(0.025, 0.004, 6, 14), gunM, gun, 0, 0.004, 0.18 + i * 0.035); }
+  const br = M(g.barrel, gunM, gun, 0, 0.006, 0.4); br.rotation.x = Math.PI / 2;
+  M(g.mag, gunD, gun, 0, -0.085, 0.05).rotation.x = 0.25;
+  M(g.grip, gunD, gun, 0, -0.06, -0.06).rotation.x = -0.35;
+  M(g.stock, gunD, gun, 0, -0.012, -0.24).rotation.x = Math.PI / 2 + 0.08;
+  const op = M(g.optic, gunD, gun, 0, 0.05, 0.0); op.rotation.x = Math.PI / 2;
+  gun.userData.rGrip = new THREE.Vector3(0, -0.07, -0.065);
+  gun.userData.lGrip = new THREE.Vector3(0, -0.035, 0.2);
+  const flash = new THREE.Mesh(g.flash, new THREE.MeshBasicMaterial({ map: flashTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  flash.position.set(0, 0.006, 0.52); flash.visible = false; gun.add(flash);
+  const flash2 = flash.clone(); flash2.rotation.y = Math.PI / 2; flash.add(flash2);
+  return { root, body, hips, torso, head, aL, aR, lL, lR, gun, flash, hit };
+}
+
+// ---------------------------------------------------------------- two-bone arm IK
+const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
+const _d = new THREE.Vector3(), _p = new THREE.Vector3(), _u = new THREE.Vector3(), _e = new THREE.Vector3(), _f = new THREE.Vector3();
+// target and pole are in the arm's parent (torso) space
+export function armIK(arm, target, pole, a = 0.29, b = 0.3) {
+  const S = arm.sh.position;
+  _d.subVectors(target, S); let dist = _d.length(); _d.normalize();
+  dist = Math.max(0.12, Math.min(a + b - 0.002, dist));
+  const cosA = Math.max(-1, Math.min(1, (a * a + dist * dist - b * b) / (2 * a * dist)));
+  const alpha = Math.acos(cosA);
+  _p.copy(pole).addScaledVector(_d, -pole.dot(_d)).normalize();
+  _u.copy(_d).multiplyScalar(Math.cos(alpha)).addScaledVector(_p, Math.sin(alpha)).normalize();
+  _e.copy(S).addScaledVector(_u, a);
+  _f.subVectors(target, _e).normalize();
+  _y.copy(_u).negate();
+  _z.copy(_f).addScaledVector(_u, -_f.dot(_u)); if (_z.lengthSq() < 1e-8) _z.set(0, 0, 1); _z.normalize();
+  _x.crossVectors(_y, _z).normalize();
+  _m.makeBasis(_x, _y, _z); arm.sh.quaternion.setFromRotationMatrix(_m);
+  const cosE = Math.max(-1, Math.min(1, (a * a + b * b - dist * dist) / (2 * a * b)));
+  arm.el.rotation.set(-(Math.PI - Math.acos(cosE)), 0, 0);
+}

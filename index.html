@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Silent Meridian</title>
+<meta name="claude:search" content="Silent Meridian is an original first-person secret agent shooter played in the browser. You sneak through an alpine radar station and a rainy night harbor, completing objectives with a silenced pistol, a wrist gadget and stealth while guards react to gunfire, cameras and alarms. Classic spy shooter style with missions, difficulty levels and ratings, playable with touch, keyboard, controller or VR.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b1420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meridian">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#eef3f8;--dim:#9fb0c3;--acc:#e8b04a;--red:#ff4b4b;--teal:#38d1c4;--panel:rgba(10,18,30,.86)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#05090f;color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hide{display:none!important}
+button{font:600 16px Inter,system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 18px;min-height:46px;cursor:pointer}
+button:focus-visible,.pad-focus{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#1a1206;border-color:var(--acc)}
+button:disabled{opacity:.4}
+/* screens */
+.scr{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto}
+#title{background:linear-gradient(90deg,rgba(5,9,15,.55),rgba(5,9,15,.15) 45%,rgba(5,9,15,.7))}
+.tcard{width:min(980px,100%);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center}
+.logo{width:100%;max-width:520px}
+.tbtns{display:grid;gap:10px}
+.tbtns button{font-size:18px;text-align:left;padding:14px 20px}
+.small{font-size:13px;color:var(--dim)}
+h1,h2,h3{font-family:Oswald,Inter,sans-serif;letter-spacing:.02em;margin:0 0 8px;line-height:1.05}
+h2{font-size:34px}
+.panel{background:var(--panel);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:20px;width:min(980px,100%);max-height:100%;overflow:auto;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.dossiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:14px 0}
+.dos{border-radius:18px;padding:16px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1.5px solid rgba(255,255,255,.14);text-align:left;display:block;width:100%}
+.dos.sel{border-color:var(--acc);box-shadow:0 0 0 2px rgba(232,176,74,.35)}
+.dos .pic{height:110px;border-radius:12px;margin-bottom:10px;background-size:cover}
+.dos h3{font-size:22px}
+.diffs{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.diffs button.sel{background:var(--acc);color:#1a1206}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.obj{list-style:none;padding:0;margin:8px 0}
+.obj li{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;gap:10px}
+.obj li b{color:var(--acc);font-family:Oswald;min-width:22px}
+.obj li.done{color:#7fe3a0}.obj li.fail{color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.stat{background:rgba(255,255,255,.05);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font:600 26px Oswald}
+.rank{font:700 64px Oswald;color:var(--acc);line-height:1}
+/* HUD */
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none}
+#xh{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px}
+#xh i{position:absolute;background:#fff;box-shadow:0 0 2px #000}
+#xh i:nth-child(1){left:13px;top:0;width:2px;height:8px}#xh i:nth-child(2){left:13px;bottom:0;width:2px;height:8px}
+#xh i:nth-child(3){top:13px;left:0;height:2px;width:8px}#xh i:nth-child(4){top:13px;right:0;height:2px;width:8px}
+#hitm{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;opacity:0;transition:opacity .15s}
+#meters{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));width:150px}
+.bar{height:9px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden;margin:5px 0;border:1px solid rgba(255,255,255,.15)}
+.bar i{display:block;height:100%;width:100%;border-radius:9px;transition:width .2s}
+#hpb i{background:linear-gradient(90deg,#ff5a4a,#ffb04a)}#arb i{background:linear-gradient(90deg,#3a8cff,#64e0ff)}
+#ammo{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));text-align:right;font-family:Oswald;text-shadow:0 1px 3px #000}
+#ammo b{font-size:40px}#ammo span{font-size:18px;color:var(--dim)}#ammo div{font-size:14px;color:var(--acc);letter-spacing:.05em}
+#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);font:600 18px Oswald;letter-spacing:.04em;text-align:center;text-shadow:0 2px 4px #000;max-width:90%}
+#objline{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);font-size:13px;color:var(--dim);background:rgba(0,0,0,.35);padding:4px 12px;border-radius:20px;white-space:nowrap}
+#alarm{position:absolute;inset:0;box-shadow:inset 0 0 120px rgba(255,30,30,.55);opacity:0}
+#dmg{position:absolute;inset:0;background:radial-gradient(circle,transparent 50%,rgba(200,0,0,.55));opacity:0}
+#useprog{position:absolute;left:50%;top:60%;transform:translateX(-50%);width:180px;text-align:center;font-size:14px;text-shadow:0 1px 3px #000}
+#useprog .bar i{background:var(--acc)}
+#scope{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 32vmin,rgba(0,0,0,.92) 33vmin);opacity:0;transition:opacity .12s}
+#detect{position:absolute;left:50%;top:38%;transform:translateX(-50%);font:700 30px Oswald;color:var(--acc);text-shadow:0 0 8px #000;opacity:0}
+#minimap{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:118px;height:118px;border-radius:50%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18)}
+/* touch */
+#touch{position:fixed;inset:0;z-index:6}
+.tb{position:absolute;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.28);color:#fff;font:700 13px Oswald;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;padding:0;min-height:0}
+.tb.on{background:rgba(232,176,74,.5)}
+#tFire{width:92px;height:92px;right:calc(28px + env(safe-area-inset-right));bottom:calc(70px + env(safe-area-inset-bottom));font-size:16px;background:rgba(255,80,60,.3)}
+#tAim{width:60px;height:60px;right:calc(132px + env(safe-area-inset-right));bottom:calc(120px + env(safe-area-inset-bottom))}
+#tRel{width:54px;height:54px;right:calc(40px + env(safe-area-inset-right));bottom:calc(180px + env(safe-area-inset-bottom))}
+#tSwap{width:54px;height:54px;right:calc(110px + env(safe-area-inset-right));bottom:calc(196px + env(safe-area-inset-bottom))}
+#tCr{width:54px;height:54px;right:calc(136px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom))}
+#tUse{width:74px;height:74px;right:calc(200px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));background:rgba(232,176,74,.4)}
+#tWatch{width:52px;height:52px;left:calc(50% - 26px);top:calc(8px + env(safe-area-inset-top));border-radius:16px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom))}
+#joy{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);display:none}
+#joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.35)}
+/* watch */
+#watch{background:rgba(3,8,14,.55);z-index:25}
+.wface{position:relative;width:min(560px,96vw);max-height:96%;background:radial-gradient(circle at 50% 30%,#1c2a3c,#0a121d 70%);border:6px solid #3b4a5c;border-radius:42px;box-shadow:0 0 0 10px #1a222c,0 20px 60px #000;padding:18px;overflow:auto}
+.wtabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.wtabs button{flex:1;padding:8px;min-height:40px;font-size:14px}
+.wtabs button.sel{background:var(--teal);color:#05211e;border-color:var(--teal)}
+.wclock{font:600 13px Oswald;color:var(--teal);letter-spacing:.12em;text-align:center;margin-bottom:6px}
+.gad{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.05);margin-bottom:8px}
+label.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+input[type=range]{width:150px}
+#rot{z-index:60;background:#05090f;flex-direction:column;text-align:center;gap:14px}
+#rot svg{width:90px}
+#a2hs{position:fixed;z-index:70;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,94vw);background:#f4f6fa;color:#111a24;border-radius:22px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+#a2hs h3{color:#0b1420;font-size:20px}
+#a2hs ol{margin:6px 0 10px;padding-left:20px}
+#a2hs button{color:#111a24;background:#e3e8ef;border-color:#cfd6e0}
+#load{z-index:80;background:#05090f;flex-direction:column;gap:12px}
+@media(max-width:720px),(max-height:500px){.tcard{grid-template-columns:1fr 1fr;gap:14px}.tbtns button{padding:10px 14px;font-size:16px;min-height:42px}h2{font-size:26px}.panel{padding:14px}.dos .pic{height:70px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="load" class="scr"><h2>SILENT MERIDIAN</h2><div class="small" id="loadmsg">Loading the mission files…</div></div>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hide">
+  <div id="alarm"></div><div id="dmg"></div><div id="scope"></div>
+  <div id="xh"><i></i><i></i><i></i><i></i></div>
+  <svg id="hitm" viewBox="0 0 34 34"><path d="M4 4l8 8M30 4l-8 8M4 30l8-8M30 30l-8-8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+  <div id="meters"><div class="small">HEALTH</div><div class="bar" id="hpb"><i></i></div><div class="small">ARMOR</div><div class="bar" id="arb"><i></i></div></div>
+  <canvas id="minimap" width="236" height="236"></canvas>
+  <div id="objline"></div>
+  <div id="toast"></div>
+  <div id="detect">!</div>
+  <div id="useprog" class="hide"><div id="uselbl"></div><div class="bar"><i></i></div></div>
+  <div id="ammo"><div id="wname"></div><b id="amag">14</b> <span id="ares">/ 42</span></div>
+</div>
+
+<div id="touch" class="hide">
+  <div id="joy"><i></i></div>
+  <button class="tb" id="tFire">FIRE</button>
+  <button class="tb" id="tAim">AIM</button>
+  <button class="tb" id="tRel">RELOAD</button>
+  <button class="tb" id="tSwap">SWAP</button>
+  <button class="tb" id="tCr">CROUCH</button>
+  <button class="tb hide" id="tUse">USE</button>
+  <button class="tb" id="tWatch">WATCH</button>
+</div>
+
+<div id="title" class="scr">
+  <div class="tcard">
+    <div>
+      <svg class="logo" viewBox="0 0 520 300" role="img" aria-label="Silent Meridian">
+        <defs>
+          <linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#e8b04a"/><stop offset="1" stop-color="#9c6a1c"/></linearGradient>
+          <radialGradient id="lglow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#38d1c4" stop-opacity=".45"/><stop offset="1" stop-color="#38d1c4" stop-opacity="0"/></radialGradient>
+        </defs>
+        <circle cx="260" cy="118" r="110" fill="url(#lglow)"/>
+        <circle cx="260" cy="118" r="78" fill="none" stroke="#38d1c4" stroke-width="2" opacity=".8"/>
+        <circle cx="260" cy="118" r="58" fill="none" stroke="#38d1c4" stroke-width="1" opacity=".5"/>
+        <path d="M260 30v176M172 118h176" stroke="#38d1c4" stroke-width="1.5" opacity=".7"/>
+        <path d="M260 118 L318 70" stroke="#e8b04a" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="260" cy="118" r="6" fill="#e8b04a"/>
+        <path d="M200 160 q30 -20 60 -12 q-18 6 -24 18 q34 -16 70 0 q-30 4 -46 20 q-30 -14 -60 -26z" fill="#eef3f8" opacity=".9"/>
+        <text x="260" y="248" text-anchor="middle" font-family="Oswald,Impact,sans-serif" font-weight="700" font-size="58" letter-spacing="6" fill="url(#lg)">SILENT</text>
+        <text x="260" y="290" text-anchor="middle" font-family="Oswald,Impact,sans-serif" font-weight="600" font-size="34" letter-spacing="16" fill="#eef3f8">MERIDIAN</text>
+      </svg>
+      <div class="small" style="text-align:center">An original covert operations shooter</div>
+    </div>
+    <div class="tbtns">
+      <button class="pri" id="bMissions">Missions</button>
+      <button id="bVR" class="hide">Play in VR</button>
+      <button id="bAgent">Agent file</button>
+      <button id="bHow">How to play</button>
+      <button id="bOpts">Options</button>
+      <div class="small" id="saveNote">Progress saves on this device.</div>
+    </div>
+  </div>
+</div>
+
+<div id="missions" class="scr hide"><div class="panel">
+  <div class="row" style="justify-content:space-between"><h2>Mission dossiers</h2><button id="mBack">Back</button></div>
+  <div class="dossiers" id="dosList"></div>
+  <div class="small">Difficulty</div>
+  <div class="diffs" id="diffList"></div>
+  <div class="small" id="diffNote"></div>
+  <div class="row" style="margin-top:10px"><button class="pri" id="mBrief">Open briefing</button></div>
+</div></div>
+
+<div id="brief" class="scr hide"><div class="panel">
+  <div class="small" id="bTag"></div>
+  <h2 id="bTitle"></h2>
+  <p id="bText"></p>
+  <div class="small">Objectives</div>
+  <ul class="obj" id="bObj"></ul>
+  <div class="row"><button class="pri" id="bGo">Deploy</button><button id="bBack">Back</button></div>
+</div></div>
+
+<div id="debrief" class="scr hide"><div class="panel">
+  <div class="row" style="justify-content:space-between;align-items:flex-start">
+    <div><div class="small" id="dTag"></div><h2 id="dTitle"></h2></div>
+    <div style="text-align:center"><div class="rank" id="dRank">A</div><div class="small">Rating</div></div>
+  </div>
+  <div class="stats" id="dStats"></div>
+  <ul class="obj" id="dObj"></ul>
+  <div id="dUnlock" class="small" style="color:var(--acc);font-size:15px"></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="dNext">Continue</button><button id="dRetry">Retry</button></div>
+</div></div>
+
+<div id="watch" class="scr hide"><div class="wface">
+  <div class="wclock" id="wClock">MERIDIAN CUFF</div>
+  <div class="wtabs"><button data-t="obj" class="sel">Objectives</button><button data-t="gad">Gadgets</button><button data-t="map">Map</button><button data-t="opt">Options</button></div>
+  <div id="wBody"></div>
+  <div class="row" style="margin-top:12px;justify-content:space-between"><button class="pri" id="wResume">Resume</button><button id="wQuit">Abort mission</button></div>
+</div></div>
+
+<div id="info" class="scr hide"><div class="panel" id="infoBody"></div></div>
+
+<div id="rot" class="scr hide">
+  <svg viewBox="0 0 100 100"><rect x="30" y="12" width="40" height="70" rx="8" fill="none" stroke="#e8b04a" stroke-width="5"/><path d="M20 88 q30 14 60 -8" fill="none" stroke="#eef3f8" stroke-width="4"/><path d="M76 72l6 8-10 2" fill="none" stroke="#eef3f8" stroke-width="4"/></svg>
+  <h2>Turn your phone sideways</h2><div class="small">Silent Meridian plays in landscape.</div>
+</div>
+
+<div id="a2hs" class="hide">
+  <h3>Put Silent Meridian on your Home Screen</h3>
+  <div id="a2hsSteps"></div>
+  <div class="row"><button id="a2hsOk">Got it</button><button id="a2hsNo">Don't show again</button></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
