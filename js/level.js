@@ -496,16 +496,16 @@ function buildWhiteout(L, diff) {
   // ---- guards
   const style = 'snow';
   const G = [
-    { x: 6, z: 36, patrol: [[6, 36], [-10, 36], [-10, 26], [6, 26]] },
+    { x: 6, z: 26, patrol: [[6, 26], [-10, 26], [-10, 18], [6, 18]] },
     { x: -26, z: 22, patrol: [[-26, 22], [-26, 2], [-20, 2], [-20, 22]] },
     { x: 18, z: 14, patrol: [[18, 14], [34, 14], [34, 2], [18, 2]] },
-    { x: 40, y: 4.6, z: 38, static: true, yaw: Math.PI * 1.15 },
+    { x: 40, y: 4.6, z: 38, static: true, yaw: -Math.PI * 0.6 },
     { x: -38, z: -4, patrol: [[-38, -4], [-46, -16], [-34, -16]] },
     { x: 6, z: -12, patrol: [[6, -12], [-8, -12], [-8, 0], [6, 0]], officer: true, runner: true },
     { x: 26, z: -20, patrol: [[26, -20], [26, -34], [36, -36], [38, -24]] },
     { x: -2, z: -42, patrol: [[-6, -42], [6, -42]], yaw: Math.PI },
     { x: -26, z: -18, patrol: [[-26, -18], [-12, -18], [-12, -28]], minDiff: 1 },
-    { x: 10, z: 46, patrol: [[10, 46], [24, 46], [24, 34]], minDiff: 1 },
+    { x: 24, z: 40, patrol: [[24, 40], [30, 30], [20, 30]], minDiff: 1 },
     { x: 34, z: -6, patrol: [[34, -6], [44, -6], [44, -18]], minDiff: 1 },
     { x: -44, z: 32, patrol: [[-44, 32], [-30, 34], [-36, 44]], minDiff: 2 },
     { x: 12, z: -34, patrol: [[12, -34], [-4, -30], [-14, -38]], minDiff: 2 },
@@ -591,7 +591,7 @@ function buildDocks(L, diff) {
   L.pickup('armor', -36, 26.3); L.pickup('ammo', 2, 20); L.pickup('ammo', 34, -18); L.pickup('armor', -10, -34);
   if (diff < 2) L.pickup('ammo', -24, 44);
   const G = [
-    { x: -22, z: 42, patrol: [[-22, 42], [-2, 40], [-2, 48], [-22, 48]] },
+    { x: -10, z: 42, patrol: [[-10, 42], [6, 40], [6, 46]] },
     { x: 0, z: 22, patrol: [[0, 22], [0, 4], [16, 14]] },
     { x: 30, z: 26, patrol: [[30, 26], [34, 12], [30, 12]], officer: true, runner: true },
     { x: -36, z: 14, patrol: [[-36, 14], [-20, 16], [-20, 20], [-36, 18]] },

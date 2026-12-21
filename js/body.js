@@ -28,16 +28,16 @@ const G = {};
 function geos() {
   if (G.ok) return G; G.ok = true;
   // torso, pelvis up to the neck, with shoulders, chest, waist and seat shaped in
-  G.torso = lathe([[0.02, -0.15], [0.12, -0.13], [0.16, -0.06], [0.168, 0.02], [0.152, 0.12], [0.15, 0.2], [0.162, 0.3], [0.17, 0.39], [0.172, 0.45], [0.16, 0.5], [0.12, 0.555], [0.07, 0.6], [0.055, 0.62]], 28, (x, y, z) => {
-    const wx = 1.18 + 0.2 * sm(0.3, 0.47, y) - 0.06 * sm(0.05, 0.15, y) * (1 - sm(0.2, 0.35, y)) - 0.35 * sm(0.5, 0.6, y);
+  G.torso = lathe([[0.02, -0.15], [0.12, -0.13], [0.16, -0.06], [0.168, 0.02], [0.152, 0.12], [0.15, 0.2], [0.162, 0.3], [0.17, 0.39], [0.172, 0.45], [0.16, 0.5], [0.12, 0.555], [0.07, 0.6], [0.055, 0.62]], 40, (x, y, z) => {
+    const wx = 1.1 + 0.11 * sm(0.28, 0.46, y) - 0.06 * sm(0.05, 0.15, y) * (1 - sm(0.2, 0.35, y)) - 0.3 * sm(0.5, 0.6, y);
     let dz = 0.78 - 0.08 * sm(0.0, 0.14, y) * (1 - sm(0.22, 0.34, y));
     if (z > 0) dz *= 1 + 0.12 * sm(0.22, 0.34, y) * (1 - sm(0.42, 0.5, y)); // chest
     if (z < 0) dz *= 1 + 0.1 * (1 - sm(-0.1, 0.06, y)) * sm(-0.14, -0.08, y) + 0.06 * sm(0.3, 0.42, y) * (1 - sm(0.48, 0.55, y)); // seat, upper back
     return [x * wx, y, z * dz];
   });
   // vest shell: covers chest and belly, sits slightly proud of the jacket
-  G.vest = lathe([[0.168, 0.07], [0.168, 0.12], [0.172, 0.22], [0.182, 0.33], [0.184, 0.42], [0.17, 0.47]], 28, (x, y, z) => {
-    const wx = 1.2 + 0.12 * sm(0.3, 0.45, y), dz = (z > 0 ? 0.9 + 0.06 * sm(0.22, 0.34, y) : 0.84);
+  G.vest = lathe([[0.158, 0.14], [0.163, 0.18], [0.17, 0.27], [0.177, 0.36], [0.174, 0.42], [0.158, 0.45]], 40, (x, y, z) => {
+    const wx = 1.1 + 0.07 * sm(0.28, 0.44, y), dz = (z > 0 ? 0.9 + 0.07 * sm(0.22, 0.34, y) : 0.86);
     return [x * wx, y, z * dz];
   });
   G.vest.attributes.position && (G.vestOpen = true);
@@ -75,18 +75,18 @@ function geos() {
   G.hood = sculpt(new THREE.TorusGeometry(0.1, 0.045, 12, 28, Math.PI * 1.3), (x, y, z) => [x, y, z]);
   // arms
   G.deltoid = sculpt(new THREE.SphereGeometry(0.075, 18, 14), (x, y, z) => [x * 0.95, y * 1.1, z]);
-  G.upper = limb([[0.068, 0], [0.07, -0.05], [0.063, -0.13], [0.054, -0.22], [0.05, -0.29]], 18, (x, y, z) => [x, y, z * (z > 0 ? 1.05 : 0.95)]);
+  G.upper = limb([[0.068, 0], [0.07, -0.05], [0.063, -0.13], [0.054, -0.22], [0.05, -0.29]], 24, (x, y, z) => [x, y, z * (z > 0 ? 1.05 : 0.95)]);
   G.elbow = new THREE.SphereGeometry(0.05, 14, 10);
-  G.fore = limb([[0.049, 0], [0.054, -0.05], [0.05, -0.12], [0.041, -0.2], [0.035, -0.255]], 18, (x, y, z) => [x * 1.08, y, z * 0.92]);
+  G.fore = limb([[0.049, 0], [0.054, -0.05], [0.05, -0.12], [0.041, -0.2], [0.035, -0.255]], 24, (x, y, z) => [x * 1.08, y, z * 0.92]);
   G.cuff = limb([[0.04, 0.0], [0.043, -0.03], [0.041, -0.05]], 16);
   G.palm = sculpt(new THREE.SphereGeometry(0.042, 16, 12), (x, y, z) => [x * 1.05, y * 1.15, z * 0.55]);
   G.finger = new THREE.CapsuleGeometry(0.0095, 0.028, 4, 8);
   G.thumb = new THREE.CapsuleGeometry(0.011, 0.03, 4, 8);
   // legs
-  G.thigh = limb([[0.1, 0.02], [0.106, -0.06], [0.1, -0.16], [0.085, -0.3], [0.068, -0.42], [0.06, -0.45]], 20, (x, y, z) => [x, y, z * (z > 0 ? 1.08 : 0.98)]);
+  G.thigh = limb([[0.1, 0.02], [0.106, -0.06], [0.1, -0.16], [0.085, -0.3], [0.068, -0.42], [0.06, -0.45]], 24, (x, y, z) => [x, y, z * (z > 0 ? 1.08 : 0.98)]);
   G.knee = new THREE.SphereGeometry(0.06, 14, 10);
   G.kneePad = sculpt(new THREE.SphereGeometry(0.066, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), (x, y, z) => [x, y * 0.6, z]);
-  G.calf = limb([[0.056, 0], [0.066, -0.08], [0.064, -0.14], [0.05, -0.26], [0.042, -0.38], [0.044, -0.42]], 18, (x, y, z) => [x, y, z < 0 ? z * (1 + 0.25 * sm(-0.02, -0.12, y) * (1 - sm(-0.18, -0.28, y))) : z * 0.92]);
+  G.calf = limb([[0.056, 0], [0.066, -0.08], [0.064, -0.14], [0.05, -0.26], [0.042, -0.38], [0.044, -0.42]], 24, (x, y, z) => [x, y, z < 0 ? z * (1 + 0.25 * sm(-0.02, -0.12, y) * (1 - sm(-0.18, -0.28, y))) : z * 0.92]);
   G.bootShaft = limb([[0.056, 0.03], [0.058, -0.06], [0.06, -0.1]], 18);
   G.boot = sculpt(new THREE.CapsuleGeometry(0.052, 0.16, 8, 18), (x, y, z) => {
     // capsule lies along z after we swap axes; toe rounded, heel square-ish, sole flat
@@ -117,7 +117,7 @@ function geos() {
 }
 
 const STYLES = {
-  snow: { suit: '#e6e9ed', pants: '#8e9aa6', vest: '#5d6670', accent: '#1fa89b', boots: '#2b2f35', head: 'balaclava', glove: '#2b2f35', hood: true },
+  snow: { suit: '#dde2e8', pants: '#5f6b78', vest: '#7d8a96', accent: '#1fa89b', boots: '#2b2f35', head: 'balaclava', glove: '#2b2f35', hood: true },
   snowOfficer: { suit: '#3c4652', pants: '#2f3842', vest: '#2a313a', accent: '#c9a24a', boots: '#1d2126', head: 'cap', glove: '#1d2126', hood: true, noVest: true },
   dock: { suit: '#2a3544', pants: '#222b36', vest: '#1a222c', accent: '#1fa89b', boots: '#15181c', head: 'helmet', glove: '#15181c' },
   dockOfficer: { suit: '#4d4339', pants: '#2c2925', vest: '#2a2520', accent: '#c9a24a', boots: '#15181c', head: 'cap', glove: '#2a2520', noVest: true }
@@ -155,7 +155,8 @@ export function buildHuman(styleName, seed, flashTex) {
   M(g.torso, suit, torso);
   if (!st.noVest) {
     M(g.vest, vest, torso);
-    for (let i = -1; i <= 1; i++) M(g.pouch, vest, torso, i * 0.085, 0.2, 0.152).rotation.x = -0.1;
+    for (let i = -1; i <= 1; i++) M(g.pouch, vest, torso, i * 0.075, 0.22, 0.148).scale.set(0.85, 0.85, 0.9);
+    for (const sx of [-1, 1]) { const st = M(new THREE.TorusGeometry(0.15, 0.018, 8, 20, Math.PI), vest, torso, sx * 0.11, 0.44, 0); st.rotation.set(0, Math.PI / 2, 0); st.scale.set(1, 0.55, 1); }
     const r = M(g.radio, gunD, torso, 0.12, 0.38, 0.135); r.rotation.z = 0.2; M(g.antenna, gunD, torso, 0.14, 0.48, 0.13);
   } else {
     // officer: jacket buttons and a sash of rank colour

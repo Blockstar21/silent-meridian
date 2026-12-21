@@ -81,7 +81,7 @@ export class Guard {
     if (this.state !== 'alert') {
       sfxPlay.shout(this.pos.distanceTo(g.player.pos), g.panOf(this.pos), this.officer);
       this.showMark('!');
-      this.fireT = 0.6 + Math.random() * 0.5 / (1 + g.diff * 0.5);
+      this.fireT = [1.6, 1.0, 0.7][g.diff] + Math.random() * 0.6;
       // call nearby friends
       for (const o of g.guards) if (o !== this && !o.dead && o.pos.distanceTo(this.pos) < 16 && o.state !== 'alert') {
         o.last.copy(seen ? g.player.pos : this.last); setTimeout(() => { if (!o.dead) { o.setAlert(false); o.searchT = 10; } }, 500 + Math.random() * 700);
@@ -168,12 +168,12 @@ export class Guard {
     const range = (night ? 19 : 28) * (1 + diff * 0.08) * (g.alarm.on ? 1.2 : 1);
     const fov = this.state === 'alert' ? Math.PI : 0.95;
     // ---- perception
-    const d = p.alive ? this.canSeePlayer(range, fov) : 0;
+    const d = p.alive && !(g.graceT > 0) ? this.canSeePlayer(range, fov) : 0;
     if (d) {
       let vis = p.crouch ? 0.5 : 1;
       if (p.moving) vis *= p.sprint ? 1.35 : 1; else vis *= 0.75;
       if (night) vis *= g.world.lightAt(p.pos) ? 1.2 : 0.65;
-      const rate = (1.2 + (1 - d / range) * 5) * vis * (1 + diff * 0.25);
+      const rate = (0.8 + (1 - d / range) * 4) * vis * [0.6, 1, 1.3][diff];
       if (this.state === 'alert' || this.state === 'alarmRun') { this.aware = 1; }
       else { this.aware += dt * rate; if (this.aware > 0.35 && this.state === 'patrol') { this.state = 'investigate'; this.showMark('?'); this.searchT = 6; } this.last.copy(p.pos); }
       this.last.copy(p.pos); this.seeT = 0.5;
@@ -193,7 +193,7 @@ export class Guard {
       }
     }
     // close and noisy: they hear you behind them
-    if (p.alive && p.moving && !p.crouch && this.state === 'patrol') {
+    if (p.alive && p.moving && !p.crouch && this.state === 'patrol' && !(g.graceT > 0)) {
       const dd = this.pos.distanceTo(p.pos);
       if (dd < (p.sprint ? 5 : 2.2)) this.hear(p.pos.x, p.pos.z, 1);
     }
@@ -258,21 +258,21 @@ export class Guard {
     const dist = this.pos.distanceTo(p.pos);
     if (this.burst <= 0) this.burst = this.officer ? 2 : 3;
     this.burst--;
-    this.fireT = this.burst > 0 ? 0.13 : (0.9 + Math.random() * 0.9) / (1 + g.diff * 0.25);
+    this.fireT = this.burst > 0 ? 0.14 : [1.8, 1.25, 0.95][g.diff] + Math.random() * 0.9;
     f.flash.visible = true; f.flash.rotation.z = Math.random() * 3; setTimeout(() => { f.flash.visible = false; }, 50);
     sfxPlay.enemyShot(dist, g.panOf(this.pos));
     g.noise(this.pos.x, this.pos.z, 30, 1, this);
-    let acc = [0.42, 0.52, 0.62][g.diff] * Math.max(0.15, 1 - dist / 42);
+    let acc = [0.26, 0.42, 0.55][g.diff] * Math.max(0.15, 1 - dist / 40);
     if (p.moving) acc *= p.sprint ? 0.55 : 0.75;
     if (p.crouch) acc *= 0.8;
     if (this.limp > 0) acc *= 0.6;
-    if (this.alertT < 1) acc *= 0.6;
+    if (this.alertT < 1.5) acc *= 0.5;
     const muzzle = new THREE.Vector3(); f.flash.getWorldPosition(muzzle);
     const target = p.pos.clone(); target.y += p.height * 0.75;
     const hitIt = Math.random() < acc;
     if (!hitIt) { target.x += (Math.random() - 0.5) * 1.6; target.y += (Math.random() - 0.3) * 1.2; target.z += (Math.random() - 0.5) * 1.6; if (dist < 12) sfxPlay.ric(2); }
     g.tracer(muzzle, target, hitIt ? 0xffd27a : 0xffe7a8);
-    if (hitIt) g.hurtPlayer([7, 10, 13][g.diff] + Math.random() * 4, this.pos);
+    if (hitIt) g.hurtPlayer([5, 8, 12][g.diff] + Math.random() * 3, this.pos);
   }
   animate(dt, walk, aim) {
     const f = this.fig;

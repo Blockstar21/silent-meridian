@@ -6,15 +6,15 @@ import { initAudio, sfxPlay, setVolumes, setMusic } from './audio.js';
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 1';
+const BUILD = 'Update 2';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
 
 // ---------------------------------------------------------------- renderer
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowEnd, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, lowEnd ? 1.25 : 1.75));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, lowEnd ? 1.75 : 2)); // sharp, smooth edges on phones too
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.xr.enabled = true;
@@ -135,7 +135,7 @@ function startMission(mi, diff, vr = false) {
   const p = game.player; p.reset(m.start[0], m.start[1], m.start[2]);
   game.alarm = { on: false, t: 0, count: 0, spawned: 0 };
   game.stats = { shots: 0, hits: 0, kills: 0, heads: 0, alarms: 0, spotted: 0, time: 0 };
-  game.gadgets = { emp: 2, scanT: 0, scanCd: 0 }; game.fx = []; game.decals = []; game.t = 0; game.godT = 1.5;
+  game.gadgets = { emp: 2, scanT: 0, scanCd: 0 }; game.fx = []; game.decals = []; game.t = 0; game.godT = 1.5; game.graceT = [9, 6, 4][diff];
   game.running = true; game.paused = false; game.ended = false; game.useSpot = null;
   renderer.toneMappingExposure = m.night ? 1.35 : 1.05;
   camera.fov = save.settings.fov; camera.updateProjectionMatrix();
@@ -167,9 +167,9 @@ function shoot(origin, dir, fromVR) {
   dir = dir.clone(); dir.x += (Math.random() - 0.5) * spread * 2; dir.y += (Math.random() - 0.5) * spread * 2; dir.z += (Math.random() - 0.5) * spread * 2; dir.normalize();
   // light aim help for touch and controllers
   if (save.settings.aimAssist && lastDevice !== 'mouse' && !fromVR) {
-    let best = null, ba = 0.045;
+    let best = null, ba = lastDevice === 'touch' ? 0.11 : 0.07;
     for (const g of game.guards) { if (g.dead) continue; for (const tgt of [1.65, 1.25]) { const t = new THREE.Vector3(g.pos.x, g.pos.y + tgt, g.pos.z).sub(origin); const d = t.length(); if (d > 40) continue; t.normalize(); const a = t.angleTo(dir); if (a < ba && game.world.los(origin.x, origin.y, origin.z, g.pos.x, g.pos.y + tgt, g.pos.z)) { ba = a; best = t; } } }
-    if (best) dir.lerp(best, 0.65).normalize();
+    if (best) dir.copy(best);
   }
   ray.set(origin, dir); ray.far = 200;
   const targets = [];
@@ -220,14 +220,37 @@ function useScan() {
   game.gadgets.scanT = 8; game.gadgets.scanCd = 25; sfxPlay.scan(); toast('Scanner: guards marked for 8 seconds', 1.8);
 }
 
+// look slows down over a target and drifts gently onto it (touch and controller only)
+function aimHelp(inp, dt) {
+  if (!save.settings.aimAssist || lastDevice === 'mouse') return;
+  const p = game.player; if (!p.alive) return;
+  const o = new THREE.Vector3(); camera.getWorldPosition(o);
+  const f = new THREE.Vector3(); camera.getWorldDirection(f);
+  let best = null, ba = lastDevice === 'touch' ? 0.16 : 0.11;
+  for (const g of game.guards) {
+    if (g.dead) continue;
+    const t = new THREE.Vector3(g.pos.x, g.pos.y + 1.3, g.pos.z).sub(o); const d = t.length(); if (d > 45) continue; t.normalize();
+    const a = t.angleTo(f); if (a < ba && game.world.los(o.x, o.y, o.z, g.pos.x, g.pos.y + 1.3, g.pos.z)) { ba = a; best = t; }
+  }
+  if (!best) return;
+  inp.lookX *= 0.45; inp.lookY *= 0.45; // friction
+  const moving = Math.abs(inp.mx) + Math.abs(inp.my) > 0.1 || inp.fire || inp.aim;
+  if (!moving) return;
+  const wantYaw = Math.atan2(-best.x, -best.z), wantPitch = Math.asin(Math.max(-1, Math.min(1, best.y)));
+  let dy = wantYaw - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  const k = Math.min(1, dt * (inp.fire || inp.aim ? 6 : 2.5));
+  inp.lookX -= dy * k; inp.lookY -= (wantPitch - p.pitch) * k;
+}
+
 // ---------------------------------------------------------------- update loop
 const clock = new THREE.Clock();
 let sirenT = 0, sirenP = false;
 function update(dt) {
   const p = game.player, L = game.level;
-  game.t += dt; game.stats.time += dt; game.godT = Math.max(0, game.godT - dt);
+  game.t += dt; game.stats.time += dt; game.godT = Math.max(0, game.godT - dt); game.graceT = Math.max(0, (game.graceT || 0) - dt);
   const inp = readInput(dt);
   if (vrOn) vrInput(inp, dt);
+  else aimHelp(inp, dt);
   // crouch toggle and actions
   if (inp.crouchPressed) p.crouch = !p.crouch;
   if (inp.reload) p.reload();
