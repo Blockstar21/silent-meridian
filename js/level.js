@@ -528,6 +528,55 @@ function buildWhiteout(L, diff) {
   [[-48, 10, 2.2], [46, -50, 2.8], [-30, 46, 1.8], [20, 50, 2], [48, 4, 1.6], [-50, -26, 2.4], [-6, -36, 1.4]].forEach(r => L.rock(r[0], r[1], r[2]));
   // lamps (day: no lights)
   [[-20, 22], [20, 18], [-12, -36], [14, -40]].forEach(p => L.lamp(p[0], p[1], 5, false));
+  // ---- scenery: a parked truck, a line of power poles, a flag and the gate sign
+  {
+    const tr = new THREE.Group(); tr.position.set(-24, 0, 40); tr.rotation.y = Math.PI / 2; L.root.add(tr);
+    const paint = M('#4a5a3e', { roughness: 0.45, metalness: 0.2 });
+    const cab = new THREE.Mesh(new RoundedBoxGeometry(2.3, 1.7, 1.9, 5, 0.35), paint); cab.position.set(0, 1.75, 2.0); tr.add(cab);
+    const hood = new THREE.Mesh(new RoundedBoxGeometry(2.2, 0.9, 1.3, 5, 0.3), paint); hood.position.set(0, 1.3, 3.4); tr.add(hood);
+    const ws = new THREE.Mesh(new RoundedBoxGeometry(2.0, 0.75, 0.1, 3, 0.04), L.mats.glass); ws.position.set(0, 2.15, 2.96); ws.rotation.x = -0.15; tr.add(ws);
+    const bed = new THREE.Mesh(new RoundedBoxGeometry(2.4, 0.5, 4.2, 4, 0.12), paint); bed.position.set(0, 1.1, -1.2); tr.add(bed);
+    const tarpM = M('#5e6a4c', { map: tex.fabric('#5e6a4c', 'trucktarp'), roughness: 0.95, side: THREE.DoubleSide });
+    const tarp = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 4.2, 28, 1, true, -Math.PI / 2, Math.PI), tarpM); tarp.rotation.set(-Math.PI / 2, 0, 0); tarp.position.set(0, 1.35, -1.2); tr.add(tarp);
+    for (const [z, d] of [[3.2, 0], [-0.4, 0], [-2.4, 0]]) for (const sx of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.42, 24), L.mats.rubber); w.rotation.z = Math.PI / 2; w.position.set(sx * 1.05, 0.55, z); tr.add(w); const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.44, 16), L.mats.metal); hub.rotation.z = Math.PI / 2; hub.position.copy(w.position); tr.add(hub); }
+    for (const sx of [-1, 1]) { const hl = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), M('#fff6dc', { emissive: '#ffe9b0', emissiveIntensity: 0.4 })); hl.position.set(sx * 0.75, 1.45, 4.06); hl.scale.z = 0.5; tr.add(hl); }
+    tr.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const snowTop = new THREE.Mesh(new THREE.SphereGeometry(1.2, 20, 8, 0, Math.PI * 2, 0, 0.5), L.mats.snowCap); snowTop.scale.set(0.95, 0.4, 1.7); snowTop.position.set(0, 2.45, -1.2); tr.add(snowTop);
+    L.world.box(-24, 40, 8, 2.6, 2.6);
+    // power poles along the west fence with sagging wires
+    const pole = M('#5a4634', { map: tex.bark(), roughness: 0.9 });
+    const pts = [];
+    for (let z = 46; z >= -46; z -= 18.4) {
+      const g = new THREE.Group(); g.position.set(-53, 0, z); L.root.add(g);
+      const pm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 9, 12), pole); pm.position.y = 4.5; pm.castShadow = true; g.add(pm);
+      const cb = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 2.2, 4, 8), pole); cb.rotation.x = Math.PI / 2; cb.position.y = 8.4; g.add(cb);
+      for (const o of [-1, 0, 1]) { const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.22, 10), M('#c9d4dc', { roughness: 0.2 })); ins.position.set(0, 8.58, o * 1.0); g.add(ins); }
+      L.world.circle(-53, z, 0.2, 9);
+      pts.push(z);
+    }
+    const wireM = new THREE.MeshStandardMaterial({ color: 0x1c1f23, roughness: 0.6 });
+    for (let i = 0; i < pts.length - 1; i++) for (const o of [-1, 0, 1]) {
+      const a = new THREE.Vector3(-53, 8.7, pts[i] + o * 1.0), b = new THREE.Vector3(-53, 8.7, pts[i + 1] + o * 1.0);
+      const mid = a.clone().lerp(b, 0.5); mid.y -= 0.9;
+      const c = new THREE.QuadraticBezierCurve3(a, mid, b);
+      L.root.add(new THREE.Mesh(new THREE.TubeGeometry(c, 20, 0.018, 5), wireM));
+    }
+    // flag that ripples in the wind
+    const fp = L.mesh(new THREE.CylinderGeometry(0.06, 0.08, 8, 12), L.mats.metal, 9, 4, -44, 0, true); L.world.circle(9, -44, 0.1, 8);
+    L.mesh(new THREE.SphereGeometry(0.1, 10, 8), M('#c9a24a', { metalness: 0.8, roughness: 0.3 }), 9, 8.05, -44, 0, false);
+    const fc = document.createElement('canvas'); fc.width = 256; fc.height = 160; const fg = fc.getContext('2d');
+    fg.fillStyle = '#1b2430'; fg.fillRect(0, 0, 256, 160); fg.strokeStyle = '#38d1c4'; fg.lineWidth = 10; fg.beginPath(); fg.arc(128, 80, 44, 0, Math.PI * 2); fg.stroke();
+    fg.beginPath(); fg.moveTo(80, 92); fg.quadraticCurveTo(104, 60, 128, 86); fg.quadraticCurveTo(152, 112, 176, 74); fg.stroke();
+    const ft = new THREE.CanvasTexture(fc); ft.colorSpace = THREE.SRGBColorSpace;
+    const fgeo = new THREE.PlaneGeometry(2.4, 1.5, 24, 10); fgeo.translate(1.2, 0, 0);
+    const flag = new THREE.Mesh(fgeo, new THREE.MeshStandardMaterial({ map: ft, roughness: 0.9, side: THREE.DoubleSide })); flag.position.set(9.05, 7.1, -44); flag.castShadow = true; L.root.add(flag);
+    const base = fgeo.attributes.position.array.slice();
+    L.anim.push(dt => { const t = performance.now() * 0.001, a = fgeo.attributes.position; for (let i = 0; i < a.count; i++) { const x = base[i * 3], y = base[i * 3 + 1]; a.setZ(i, Math.sin(x * 2.6 - t * 5 + y * 0.6) * 0.16 * (x / 2.4) + Math.sin(x * 5 - t * 7) * 0.04 * (x / 2.4)); } a.needsUpdate = true; fgeo.computeVertexNormals(); });
+    // gate sign at the south fence
+    const sgT = tex.sign('KESSLER PASS RELAY', '#1b2430', '#e8b04a', 'kp');
+    for (const sx of [-1.8, 1.8]) L.mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.6, 10), L.mats.metal, sx + 8, 1.3, 57.5, 0, true);
+    const sg = new THREE.Mesh(new RoundedBoxGeometry(4.2, 1.1, 0.12, 3, 0.05), [L.mats.dark, L.mats.dark, L.mats.dark, L.mats.dark, new THREE.MeshStandardMaterial({ map: sgT }), new THREE.MeshStandardMaterial({ map: sgT })]); sg.position.set(8, 2.3, 57.5); sg.rotation.y = Math.PI; L.add(sg);
+  }
   // ---- objectives
   const cA = L.console(12, 23, 0, 'A'), cB = L.console(-40, -12, Math.PI, 'B'), cC = L.console(30, -26, Math.PI / 2, 'C');
   const obj = [];
