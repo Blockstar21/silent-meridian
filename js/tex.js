@@ -70,7 +70,15 @@ export const tex = {
     for (let y = 0; y < h; y += 2) { g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, y, w, 1); }
     for (let x = 0; x < w; x += 2) { g.fillStyle = 'rgba(255,255,255,.04)'; g.fillRect(x, 0, 1, h); }
     blotch(g, w, h, 12, 'rgba(0,0,0,1)', 6, 20, 0.06);
+    // soft creases and seams so cloth reads as cloth
+    for (let i = 0; i < 9; i++) { const x = rnd(0, w), y = rnd(0, h), l = rnd(14, 40), a = rnd(-0.5, 0.5); const gr = g.createLinearGradient(x, y, x + 6, y); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,.16)'); gr.addColorStop(1, 'rgba(255,255,255,.06)'); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = gr; g.fillRect(0, 0, 6, l); g.restore(); }
+    g.strokeStyle = 'rgba(0,0,0,.18)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke(); g.setLineDash([]);
   }, [2, 2]),
+  skin: (hex, name) => make('skin' + name, 128, 128, (g, w, h) => {
+    g.fillStyle = hex; g.fillRect(0, 0, w, h);
+    g.globalAlpha = 0.35; speckle(g, w, h, 500, ['rgba(120,60,40,1)', 'rgba(255,230,210,1)'], 1.0); g.globalAlpha = 1;
+    blotch(g, w, h, 6, 'rgba(190,80,70,1)', 10, 26, 0.04);
+  }),
   bark: () => make('bark', 128, 256, (g, w, h) => {
     g.fillStyle = '#4a3527'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(20,12,8,${rnd(0.3, 0.6)})`; g.lineWidth = rnd(1, 3); const x = rnd(0, w); g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + rnd(-8, 8), h / 3, x + rnd(-8, 8), h * 2 / 3, x, h); g.stroke(); }

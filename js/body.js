@@ -57,12 +57,20 @@ function geos() {
     return [x, y, z];
   });
   G.nose = lathe([[0.001, 0.0], [0.012, 0.004], [0.014, 0.016], [0.01, 0.03], [0.005, 0.045], [0.001, 0.05]], 12, (x, y, z) => [x * 0.9, y, z * 0.75]);
-  G.eye = new THREE.SphereGeometry(0.0135, 14, 10);
-  G.iris = new THREE.CircleGeometry(0.0068, 14);
-  G.lid = new THREE.SphereGeometry(0.0145, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.42);
+  G.eye = new THREE.SphereGeometry(0.0115, 16, 12);
+  G.noseBridge = new THREE.CapsuleGeometry(0.0085, 0.022, 4, 10);
+  G.noseTip = new THREE.SphereGeometry(0.0125, 14, 10);
+  G.noseWing = new THREE.SphereGeometry(0.0085, 10, 8);
+  G.iris = new THREE.CircleGeometry(0.0058, 14);
+  G.pupil = new THREE.CircleGeometry(0.0026, 10);
+  G.glint = new THREE.CircleGeometry(0.0014, 8);
+  // stubble and beard: the lower half of the head, slightly larger
+  G.beard = sculpt(new THREE.SphereGeometry(0.1, 36, 20, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.4), (x, y, z) => { y *= 1.2; z *= 1.08; const low = 1 - sm(-0.02, -0.12, y); x *= 0.92 * (0.78 + 0.22 * low); if (y < -0.05 && z > 0) z += 0.012 * sm(-0.05, -0.1, y); if (z < -0.02) z = -0.02 + (z + 0.02) * 0.3; return [x * 1.03, y * 1.02, z * 1.04]; });
+  G.zip = new THREE.CapsuleGeometry(0.006, 0.36, 3, 6);
+  G.lid = new THREE.SphereGeometry(0.0125, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.46);
   G.brow = new THREE.CapsuleGeometry(0.0055, 0.028, 4, 8);
   G.lip = sculpt(new THREE.TorusGeometry(0.018, 0.0055, 8, 20), (x, y, z) => [x * 1.15, y * 0.55, z * 0.6]);
-  G.ear = sculpt(new THREE.SphereGeometry(0.022, 14, 10), (x, y, z) => [x * 0.45, y * 1.35, z]);
+  G.ear = sculpt(new THREE.SphereGeometry(0.018, 14, 10), (x, y, z) => [x * 0.4, y * 1.4, z * 0.85]);
   G.hair = new THREE.SphereGeometry(0.104, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.42);
   G.helmet = sculpt(new THREE.SphereGeometry(0.128, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.53), (x, y, z) => [x * 0.98, y * 1.06, z * 1.08]);
   G.helmetRim = sculpt(new THREE.TorusGeometry(0.127, 0.011, 8, 40), (x, y, z) => [x * 0.98, y, z * 1.08]);
@@ -132,7 +140,7 @@ export function buildHuman(styleName, seed, flashTex) {
   const g = geos();
   const st = STYLES[styleName] || STYLES.dock;
   const skinC = SKINS[seed % SKINS.length];
-  const skin = mat(skinC, { roughness: 0.58 });
+  const skin = mat('#ffffff', { map: tex.skin(skinC, skinC), roughness: 0.52 });
   const suit = mat('#ffffff', { map: tex.fabric(st.suit, styleName + 's'), roughness: 0.92 });
   const pants = mat('#ffffff', { map: tex.fabric(st.pants, styleName + 'p'), roughness: 0.92 });
   const vest = mat(st.vest, { map: tex.fabric(st.vest, styleName + 'v'), roughness: 0.8 });
@@ -144,7 +152,8 @@ export function buildHuman(styleName, seed, flashTex) {
   const eyeW = mat('#f2efe9', { roughness: 0.25 });
   const irisM = new THREE.MeshBasicMaterial({ color: ['#3b2a1a', '#2a5a7a', '#4a6a3a', '#1a1410'][seed % 4] });
   const hairM = mat(HAIR[seed % HAIR.length], { roughness: 0.95 });
-  const lipM = mat(new THREE.Color(skinC).multiplyScalar(0.82), { roughness: 0.5 });
+  const pupilM = new THREE.MeshBasicMaterial({ color: 0x050505 }), glintM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const lipM = mat(new THREE.Color(skinC).multiplyScalar(0.78).lerp(new THREE.Color('#b05a50'), 0.25), { roughness: 0.4 });
   const M = (geo, m, p, x = 0, y = 0, z = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = true; p.add(me); return me; };
   const H = (geo, part, p, x = 0, y = 0, z = 0) => { const me = new THREE.Mesh(geo, hitMat); me.position.set(x, y, z); me.userData.part = part; me.userData.isGuardHit = true; p.add(me); hit.push(me); return me; };
   const hit = [];
@@ -163,6 +172,7 @@ export function buildHuman(styleName, seed, flashTex) {
     for (let i = 0; i < 4; i++) M(new THREE.SphereGeometry(0.007, 8, 6), acc, torso, 0.0, 0.14 + i * 0.09, 0.128 + (i > 1 ? 0.012 : 0));
     const ep = M(g.pouch, acc, torso, 0.2, 0.5, 0); ep.scale.set(0.9, 0.35, 1.3); ep.rotation.z = -0.3; const ep2 = ep.clone(); ep2.position.x = -0.2; ep2.rotation.z = 0.3; torso.add(ep2);
   }
+  M(g.zip, mat('#8a8f96', { metalness: 0.7, roughness: 0.35 }), torso, 0, 0.3, 0.138 + (st.noVest ? 0.012 : 0.04)).rotation.x = -0.06;
   M(g.belt, gunD, torso, 0, 0.0, 0).rotation.x = Math.PI / 2;
   if (st.hood || st.noVest) M(g.hem, suit, torso);
   const buckle = M(new THREE.SphereGeometry(0.018, 10, 8), mat('#8a8f96', { metalness: 0.8, roughness: 0.3 }), torso, 0, 0, 0.155); buckle.scale.set(1.3, 1, 0.4);
@@ -176,11 +186,17 @@ export function buildHuman(styleName, seed, flashTex) {
   const head = new THREE.Group(); head.position.y = 0.73; torso.add(head);
   const face = new THREE.Group(); face.position.set(0, 0.0, 0.0); head.add(face);
   M(g.head, skin, face);
-  if (st.head !== 'balaclava') M(g.nose, skin, face, 0, -0.012, 0.1).rotation.x = Math.PI / 2 - 0.35;
+  if (st.head !== 'balaclava') {
+    const br = M(g.noseBridge, skin, face, 0, 0.0, 0.1); br.rotation.x = 0.35;
+    M(g.noseTip, skin, face, 0, -0.02, 0.109).scale.set(1.1, 0.9, 1);
+    for (const sx of [-1, 1]) M(g.noseWing, skin, face, sx * 0.012, -0.024, 0.101);
+  }
   for (const s of [-1, 1]) {
-    M(g.eye, eyeW, face, s * 0.036, 0.016, 0.083);
-    const ir = new THREE.Mesh(g.iris, irisM); ir.position.set(s * 0.036, 0.016, 0.097); face.add(ir);
-    const lid = M(g.lid, skin, face, s * 0.036, 0.018, 0.083); lid.rotation.x = -0.25;
+    M(g.eye, eyeW, face, s * 0.033, 0.016, 0.084);
+    const ir = new THREE.Mesh(g.iris, irisM); ir.position.set(s * 0.033, 0.016, 0.0953); face.add(ir);
+    const pu = new THREE.Mesh(g.pupil, pupilM); pu.position.set(s * 0.033, 0.016, 0.0956); face.add(pu);
+    const hl = new THREE.Mesh(g.glint, glintM); hl.position.set(s * 0.033 + 0.0025, 0.0185, 0.0958); face.add(hl);
+    const lid = M(g.lid, skin, face, s * 0.033, 0.0175, 0.0842); lid.rotation.x = -0.35;
     const br = M(g.brow, hairM, face, s * 0.037, 0.039, 0.094); br.rotation.set(0, s * 0.15, Math.PI / 2 + s * 0.12);
     const ear = M(g.ear, skin, face, s * 0.094, 0.0, -0.008); ear.rotation.y = s * 0.3;
   }
@@ -192,6 +208,8 @@ export function buildHuman(styleName, seed, flashTex) {
     for (const s of [-1, 1]) { const l = M(g.goggleLens, mat('#1b2a33', { roughness: 0.05, metalness: 0.6, emissive: '#0d3a40', emissiveIntensity: 0.4 }), face, s * 0.035, 0.078, 0.086); l.rotation.x = -0.5; }
   } else {
     const hr = M(g.hair, hairM, face, 0, 0.03, -0.008); hr.scale.set(1.0, 1.08, 1.06);
+    for (const sx of [-1, 1]) { const sb = M(g.brow, hairM, face, sx * 0.088, 0.005, 0.03); sb.scale.set(1.4, 1.2, 1.4); }
+    if (seed % 3 !== 1) { const bm = mat(HAIR[seed % HAIR.length], { roughness: 1, transparent: true, opacity: seed % 3 === 0 ? 0.92 : 0.38 }); M(g.beard, bm, face, 0, 0, 0.002); }
   }
   if (st.head === 'helmet') {
     M(g.helmet, vest, face, 0, 0.022, -0.006);
