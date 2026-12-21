@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic, setAmbience, updateAmbience }
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 18';
+const BUILD = 'Update 19';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -865,8 +865,21 @@ function startBackdrop() {
 }
 let loopErr = 0;
 renderer.setAnimationLoop(() => { try { frame(); } catch (e) { if (loopErr++ < 3) console.error('frame error', e && e.message, e && e.stack); } });
+// keeps phones smooth: lower the render resolution when frames run slow, raise it back when there is room
+const perf = { acc: 0, n: 0, ratio: Math.min(devicePixelRatio, lowEnd ? 1.75 : 2), max: Math.min(devicePixelRatio, lowEnd ? 1.75 : 2), frame: 0 };
+function adaptRes(raw) {
+  if (renderer.xr.isPresenting || !game.running) return;
+  perf.acc += raw; perf.n++;
+  if (perf.n < 90) return;
+  const avg = perf.acc / perf.n; perf.acc = 0; perf.n = 0;
+  let r = perf.ratio;
+  if (avg > 0.026 && r > 1) r = Math.max(1, r - 0.25); else if (avg < 0.015 && r < perf.max) r = Math.min(perf.max, r + 0.25);
+  if (r !== perf.ratio) { perf.ratio = r; renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight, false); }
+}
 function frame() {
-  const dt = Math.min(0.05, clock.getDelta());
+  const raw = clock.getDelta(), dt = Math.min(0.05, raw);
+  adaptRes(raw);
+  if (lowEnd) { renderer.shadowMap.autoUpdate = false; if ((perf.frame++ & 1) === 0) renderer.shadowMap.needsUpdate = true; }
   if (game.running && !game.paused) update(dt);
   else {
     menuPad(dt);

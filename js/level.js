@@ -77,6 +77,7 @@ function M(c, o = {}) { return new THREE.MeshStandardMaterial(Object.assign({ co
 const S = THREE.SRGBColorSpace;
 
 // ---------------------------------------------------------------- level builder
+export const LOW_END = typeof matchMedia !== 'undefined' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
 export class Level {
   constructor(game, mission) {
     this.game = game; this.mission = mission; mission.id = mission.id || 'm';
@@ -320,7 +321,7 @@ export class Level {
     this.mesh(new THREE.SphereGeometry(0.16, 12, 8), M('#fff1c8', { emissive: '#ffcf7a', emissiveIntensity: 3 }), x + 0.7, h - 0.12, z, 0, false);
     this.world.circle(x, z, 0.15, h, 0, { see: false });
     if (light && this.mission.night) {
-      const pl = new THREE.PointLight(0xffc27a, 40, 16, 2); pl.position.set(x + 0.7, h - 0.4, z); this.root.add(pl);
+      (this.lampSpots || (this.lampSpots = [])).push(new THREE.Vector3(x + 0.7, h - 0.4, z));
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.glow('rgba(255,205,130,1)', 'lamp'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85 }));
       halo.position.set(x + 0.7, h - 0.15, z); halo.scale.setScalar(2.6); this.root.add(halo);
       const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, h - 0.3, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0.045, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
@@ -397,7 +398,7 @@ export class Level {
     this.exit = { group: g, pos: new THREE.Vector3(x, 0, z), r: 2.6 };
   }
   weather(kind) {
-    const n = kind === 'rain' ? 1400 : 1600;
+    const n = Math.round((kind === 'rain' ? 1400 : 1600) * (LOW_END ? 0.6 : 1));
     const pos = new Float32Array(n * (kind === 'rain' ? 6 : 3));
     const g = new THREE.BufferGeometry();
     for (let i = 0; i < n; i++) { const x = (Math.random() - 0.5) * 50, y = Math.random() * 20, z = (Math.random() - 0.5) * 50; if (kind === 'rain') { pos.set([x, y, z, x + 0.05, y - 0.6, z], i * 6); } else pos.set([x, y, z], i * 3); }
@@ -453,7 +454,20 @@ export class Level {
       a.needsUpdate = true; this.drift.material.opacity = 0.15 + w.gust * 0.75;
     }
   }
+  // a small pool of real lights follows the player to the nearest lamps, so phones only light a few at once
+  updateLights(cam) {
+    if (!this.lampSpots || !this.lampSpots.length) return;
+    if (!this.lightPool) {
+      const n = Math.min(this.lampSpots.length, LOW_END ? 4 : 6); this.lightPool = [];
+      for (let i = 0; i < n; i++) { const pl = new THREE.PointLight(0xffc27a, 40, 16, 2); this.root.add(pl); this.lightPool.push(pl); }
+      this.lightT = 0;
+    }
+    if ((this.lightT -= 1) > 0) return; this.lightT = 20;
+    const near = this.lampSpots.map(v => [v, (v.x - cam.x) ** 2 + (v.z - cam.z) ** 2]).sort((a, b) => a[1] - b[1]);
+    this.lightPool.forEach((pl, i) => pl.position.copy(near[i][0]));
+  }
   updateWeather(dt, cam) {
+    this.updateLights(cam);
     const w = this.weatherObj; if (!w) return;
     const a = w.obj.geometry.attributes.position, arr = a.array;
     const stride = w.kind === 'rain' ? 6 : 3, sp = w.kind === 'rain' ? 22 : 1.6;
