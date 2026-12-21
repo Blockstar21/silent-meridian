@@ -169,7 +169,7 @@ export class Player {
     if (this.moving) {
       this.bob += dt * speed * 1.9;
       this.stepT -= dt * speed;
-      if (this.stepT <= 0) { this.stepT = this.sprint ? 2.2 : 1.9; sfxPlay.step(this.crouch, g.mission.snow); if (this.sprint) g.noise(this.pos.x, this.pos.z, 6, 0); }
+      if (this.stepT <= 0) { this.stepT = this.sprint ? 2.2 : 1.9; sfxPlay.step(this.crouch, g.mission.snow); g.footprint && g.footprint(); if (this.sprint) g.noise(this.pos.x, this.pos.z, 6, 0); }
     }
     // aim
     this.aiming = inp.aim && this.reloadT <= 0;

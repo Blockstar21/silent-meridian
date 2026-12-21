@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic } from './audio.js';
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 7';
+const BUILD = 'Update 8';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -113,6 +113,18 @@ function updateCasings(dt) {
     if (c.t > 6) { c.o.parent && c.o.parent.remove(c.o); casings.splice(i, 1); }
   }
 }
+const printGeo = new THREE.CircleGeometry(0.075, 12); printGeo.scale(1, 1.9, 1);
+const printMat = new THREE.MeshStandardMaterial({ color: 0xbcc8d6, roughness: 1, transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+const prints = []; let printSide = 1;
+function footprint() {
+  if (!game.mission.snow || !game.scene) return;
+  const p = game.player; const m = new THREE.Mesh(printGeo, printMat);
+  printSide = -printSide;
+  m.position.set(p.pos.x + Math.cos(p.yaw) * 0.13 * printSide, 0.01, p.pos.z - Math.sin(p.yaw) * 0.13 * printSide);
+  m.rotation.set(-Math.PI / 2, 0, p.yaw); game.scene.add(m); prints.push(m);
+  if (prints.length > 80) { const o = prints.shift(); o.parent && o.parent.remove(o); }
+}
+game.footprint = footprint;
 function tracer(a, b, color = 0xffe7a8) {
   const g = new THREE.BufferGeometry().setFromPoints([a.clone(), b.clone()]);
   const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.85 }));

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tex } from './tex.js';
 
 // ---------------------------------------------------------------- collision world
@@ -246,10 +246,10 @@ export class Level {
     this.world.box(x, z, w, d, h * stack);
   }
   rock(x, z, s) {
-    const g = new THREE.IcosahedronGeometry(s, 1); const p = g.attributes.position;
+    const g0 = new THREE.IcosahedronGeometry(s, 2); g0.deleteAttribute('normal'); g0.deleteAttribute('uv'); const g = mergeVertices(g0); const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const k = 0.75 + Math.random() * 0.45; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.7, p.getZ(i) * k); }
     g.computeVertexNormals();
-    const m = this.mesh(g, M('#ffffff', { map: tex.rock(), roughness: 0.95 }), x, s * 0.3, z, Math.random() * 6);
+    const m = this.mesh(g, M('#8a8f96', { roughness: 0.95 }), x, s * 0.3, z, Math.random() * 6);
     if (this.mission.snow) { const c = this.mesh(new THREE.SphereGeometry(s * 0.75, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.35), this.mats.snowCap, x, s * 0.45, z, 0, false); c.scale.y = 0.6; }
     this.world.circle(x, z, s * 0.85, s * 0.9);
   }
@@ -273,17 +273,34 @@ export class Level {
     inst.castShadow = true; inst.receiveShadow = true; this.root.add(inst);
   }
   mountains(n, r0, r1, snow) {
-    const m = M(snow ? '#e6ebf2' : '#2c3640', { roughness: 1, flatShading: true });
-    const rockM = M('#5d646c', { roughness: 1, flatShading: true });
+    // smooth ridges: subdivided domes pushed around by layered waves, snow on gentle slopes, rock on steep ones
+    const nz = (x, y, z) => Math.sin(x * 1.7 + z * 0.6) * 0.5 + Math.sin(x * 3.1 - y * 2.3 + z * 1.3) * 0.25 + Math.sin(z * 5.3 + y * 4.1 - x) * 0.12 + Math.sin(x * 9 + z * 8) * 0.05;
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+    const snowC = new THREE.Color(snow ? '#eef2f7' : '#2c3640'), rockC = new THREE.Color(snow ? '#6b727b' : '#1f262d'), duskC = new THREE.Color(snow ? '#cfd8e3' : '#26303a');
     for (let i = 0; i < n; i++) {
       const a = i / n * Math.PI * 2 + Math.random() * 0.2, r = r0 + Math.random() * (r1 - r0);
-      const h = 30 + Math.random() * 50, w = 30 + Math.random() * 30;
-      const g = new THREE.ConeGeometry(w, h, 9, 4); const p = g.attributes.position;
-      for (let k = 0; k < p.count; k++) { const y = p.getY(k); if (y < h / 2 - 1) { p.setX(k, p.getX(k) + (Math.random() - 0.5) * 8); p.setZ(k, p.getZ(k) + (Math.random() - 0.5) * 8); p.setY(k, y + (Math.random() - 0.5) * 5); } }
+      const h = 35 + Math.random() * 55, w = 40 + Math.random() * 35, seed = Math.random() * 10;
+      const g0 = new THREE.IcosahedronGeometry(1, 5); g0.deleteAttribute('normal'); g0.deleteAttribute('uv'); const g = mergeVertices(g0); const p = g.attributes.position; const col = new Float32Array(p.count * 3);
+      for (let k = 0; k < p.count; k++) {
+        let x = p.getX(k), y = p.getY(k), z = p.getZ(k);
+        const top = Math.max(0, y);
+        const peak = Math.pow(top, 1.6);
+        const d = nz(x * 2 + seed, y * 2, z * 2 + seed);
+        let X = x * w * (1 + d * 0.25), Y = (y < 0 ? y * 4 : peak * h * (1 + d * 0.35)), Z = z * w * (1 + d * 0.25);
+        p.setXYZ(k, X, Y, Z);
+      }
       g.computeVertexNormals();
-      const me = new THREE.Mesh(g, Math.random() < 0.3 ? rockM : m); me.position.set(Math.cos(a) * r, h / 2 - 4, Math.sin(a) * r); me.rotation.y = Math.random() * 3;
+      const nrm = g.attributes.normal;
+      for (let k = 0; k < p.count; k++) { const up = nrm.getY(k), hy = p.getY(k) / h; const t = Math.min(1, Math.max(0, (up - 0.55) * 3 + hy * 0.6)); const c = rockC.clone().lerp(snowC, t).lerp(duskC, 0.15 * (1 - hy)); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b; }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const me = new THREE.Mesh(g, mat); me.position.set(Math.cos(a) * r, -3, Math.sin(a) * r); me.rotation.y = Math.random() * 3;
       this.root.add(me);
     }
+  }
+  drifts(list) {
+    // soft snow banks piled against walls and fences
+    const g = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+    for (const d of list) { const m = new THREE.Mesh(g, this.mats.snowCap); m.scale.set(d[2], d[3] || 0.5, d[4] || d[2] * 0.45); m.position.set(d[0], -0.05, d[1]); m.rotation.y = d[5] || 0; m.receiveShadow = true; m.castShadow = false; this.root.add(m); }
   }
   fenceLine(x1, z1, x2, z2) {
     const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(len / 3));
@@ -440,7 +457,8 @@ export const DIFFS = [
 function buildWhiteout(L, diff) {
   const g = L.game;
   L.ground(tex.snow(), 70, '#ffffff', 0.92);
-  L.mountains(22, 120, 180, true);
+  L.mountains(18, 125, 185, true);
+  L.drifts([[-30, 20.6, 6, 0.6, 1.2], [-30, 3.4, 6, 0.55, 1.1], [28, 4.3, 5, 0.5, 1], [28, 11.7, 5, 0.55, 1.1], [-28, -24.8, 6, 0.5, 1.1], [-28, -35.2, 6, 0.6, 1.2], [0, -46, 7, 0.5, 1.2], [14, 25.6, 3, 0.4, 0.8], [-57, 0, 1.6, 0.6, 40, Math.PI / 2], [57, 0, 1.6, 0.6, 40, Math.PI / 2], [0, 57, 40, 0.6, 1.6], [0, -57, 40, 0.5, 1.6], [-20, -22, 3, 0.35, 1.5, 0.3], [40, 36, 2.5, 0.4, 1.2]]);
   L.weather('snow');
   // perimeter fence and trees outside it
   L.fenceLine(-58, 58, 58, 58); L.fenceLine(-58, -58, 58, -58); L.fenceLine(-58, -58, -58, 58); L.fenceLine(58, -58, 58, 58);
