@@ -3,11 +3,11 @@ import { Level, MISSIONS, DIFFS } from './level.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Guard } from './guard.js';
 import { Player, WEAPONS } from './player.js';
-import { initAudio, sfxPlay, setVolumes, setMusic } from './audio.js';
+import { initAudio, sfxPlay, setVolumes, setMusic, setAmbience, updateAmbience } from './audio.js';
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 17';
+const BUILD = 'Update 18';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -224,12 +224,12 @@ function startMission(mi, diff, vr = false) {
   camera.fov = save.settings.fov; camera.updateProjectionMatrix();
   showScreen(null); $('hud').classList.remove('hide');
   if (isTouch && !vr) $('touch').classList.remove('hide');
-  setMusic(true, false);
+  setMusic(true, false); setAmbience(m.night ? 'rain' : 'snow');
   updateObjLine(); toast(m.name, 2.5);
   checkRotate();
   if (vr) enterVR();
 }
-function abortMission() { game.running = false; game.paused = true; setMusic(false); $('hud').classList.add('hide'); $('touch').classList.add('hide'); exitVR(); if (document.pointerLockElement) document.exitPointerLock(); showScreen('missions'); }
+function abortMission() { game.running = false; game.paused = true; setMusic(false); setAmbience(null); $('hud').classList.add('hide'); $('touch').classList.add('hide'); exitVR(); if (document.pointerLockElement) document.exitPointerLock(); showScreen('missions'); }
 
 function requiredDone() { return game.objectives.filter(o => o.type !== 'exit' && o.type !== 'noAlarm').every(o => o.done); }
 function updateObjLine() {
@@ -435,7 +435,7 @@ function update(dt) {
     if (Math.hypot(L.exit.pos.x - p.pos.x, L.exit.pos.z - p.pos.z) < L.exit.r && p.alive) { game.objectives.find(o => o.type === 'exit').done = true; endMission(true); return; }
   }
   for (const f of L.anim) f(dt);
-  L.updateWeather(dt, p.pos);
+  L.updateWeather(dt, p.pos); if (L.weatherObj) updateAmbience(L.weatherObj.gust || 0);
   updateFx(dt); updateCasings(dt);
   if (game.dome) game.dome.position.copy(camera.position);
   // shadow follows the player
@@ -740,7 +740,7 @@ function drawMap(cv) {
 // debrief
 function endMission(win, why) {
   if (game.ended) return; game.ended = true; game.running = false; game.paused = true;
-  setMusic(false); $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('alarm').style.opacity = 0;
+  setMusic(false); setAmbience(null); $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('alarm').style.opacity = 0;
   if (document.pointerLockElement) document.exitPointerLock();
   exitVR();
   win ? sfxPlay.done() : sfxPlay.fail();

@@ -95,3 +95,60 @@ function tick() {
     nextT += dt; step++;
   }
 }
+
+// ---- ambience: a looping wind bed, rain hiss or harbour water, shaped by the gusts
+let amb = null;
+export function setAmbience(kind) {
+  if (!ctx) return;
+  if (amb) { amb.nodes.forEach(n => { try { n.stop ? n.stop() : 0; } catch (e) { } try { n.disconnect(); } catch (e) { } }); amb = null; }
+  if (!kind) return;
+  const nodes = [], bed = ctx.createGain(); bed.gain.value = 0.0001; bed.connect(sfx); nodes.push(bed);
+  const loop = (freq, q, type, gain) => {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = 0.7 + Math.random() * 0.3;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain(); g.gain.value = gain; s.connect(f); f.connect(g); g.connect(bed); s.start(); nodes.push(s, f, g); return { f, g };
+  };
+  const wind = loop(kind === 'snow' ? 480 : 300, kind === 'snow' ? 3.5 : 1.2, 'bandpass', kind === 'snow' ? 0.55 : 0.25);
+  const low = loop(140, 0.7, 'lowpass', 0.35);
+  const hiss = kind === 'rain' ? loop(5200, 0.4, 'highpass', 0.22) : null;
+  bed.gain.setTargetAtTime(0.5, ctx.currentTime, 1.5);
+  amb = { kind, nodes, wind, low, hiss, nextEvt: ctx.currentTime + 6 };
+}
+export function updateAmbience(gust, indoor) {
+  if (!ctx || !amb) return; const t = ctx.currentTime;
+  const k = amb.kind === 'snow' ? 1 : 0.6;
+  amb.wind.f.frequency.setTargetAtTime((amb.kind === 'snow' ? 420 : 260) + gust * 700 * k, t, 0.4);
+  amb.wind.g.gain.setTargetAtTime((amb.kind === 'snow' ? 0.35 : 0.15) + gust * 0.9 * k, t, 0.4);
+  if (amb.hiss) amb.hiss.g.gain.setTargetAtTime(0.18 + gust * 0.12, t, 0.5);
+  if (t > amb.nextEvt) {
+    amb.nextEvt = t + 9 + Math.random() * 14;
+    if (amb.kind === 'rain') {
+      if (Math.random() < 0.35) { tone(t, 2.6, 82, 80, 0.06, 'sawtooth'); tone(t, 2.6, 123, 121, 0.03, 'triangle'); } // far-off ship horn
+      else { for (let i = 0; i < 4; i++) tone(t + i * 0.14, 0.2, 900 + Math.random() * 500, 600, 0.015, 'triangle'); noise(t, 0.4, 1200, 3, 0.03); } // chains knocking
+    } else {
+      tone(t, 1.6, 700, 520, 0.012, 'sine'); noise(t, 1.4, 1800, 6, 0.05); // a moan of wind through the mast
+    }
+  }
+}
+
+// ---- spoken callouts on the guards' radios: a click, a burst of static and a short line
+const lines = {
+  spot: ['Contact!', 'Over there!', 'Intruder!', 'I see him!', 'Hostile on site!'],
+  search: ['Did you hear that?', 'Checking it out.', 'Something moved.', 'Who is there?'],
+  body: ['Man down!', 'We have a body here!', 'Someone took him out!'],
+  cover: ['Taking cover!', 'Covering!', 'Pinned down!'],
+  lost: ['Lost him.', 'All clear, keep looking.', 'He is gone. Stay sharp.']
+};
+let lastSay = 0;
+export function callout(kind, dist, officer) {
+  if (!ctx || dist > 32) return; const now = performance.now(); if (now - lastSay < 3500) return; lastSay = now;
+  const t = ctx.currentTime, a = att(dist);
+  tone(t, 0.03, 2400, 2400, 0.05 * a, 'square'); noise(t + 0.03, 0.18, 2200, 1.5, 0.07 * a);
+  const list = lines[kind] || lines.spot, txt = list[Math.floor(Math.random() * list.length)];
+  try {
+    if (!window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(txt); u.rate = 1.1; u.pitch = officer ? 0.55 : 0.8; u.volume = Math.min(1, audio.vol * (0.4 + a));
+    const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); if (vs.length) u.voice = vs[Math.floor(dist * 7) % vs.length];
+    setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, 120);
+  } catch (e) { }
+}

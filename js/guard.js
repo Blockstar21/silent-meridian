@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { sfxPlay } from './audio.js';
+import { sfxPlay, callout } from './audio.js';
 import { buildHuman, armIK } from './body.js';
 
 let flashTex = null;
@@ -88,6 +88,7 @@ export class Guard {
     const g = this.game;
     if (this.state !== 'alert' && this.state !== 'cover') {
       sfxPlay.shout(this.pos.distanceTo(g.player.pos), g.panOf(this.pos), this.officer);
+      callout(seen ? 'spot' : 'search', this.pos.distanceTo(g.player.pos), this.officer);
       this.showMark('!');
       this.fireT = [1.6, 1.0, 0.7][g.diff] + Math.random() * 0.6;
       // call nearby friends
@@ -191,7 +192,7 @@ export class Guard {
       if (night) vis *= g.world.lightAt(p.pos) ? 1.2 : 0.65;
       const rate = (0.8 + (1 - d / range) * 4) * vis * [0.6, 1, 1.3][diff];
       if (this.state === 'alert' || this.state === 'alarmRun' || this.state === 'cover') { this.aware = 1; }
-      else { this.aware += dt * rate; if (this.aware > 0.35 && this.state === 'patrol') { this.state = 'investigate'; this.showMark('?'); this.searchT = 6; } this.last.copy(p.pos); }
+      else { this.aware += dt * rate; if (this.aware > 0.35 && this.state === 'patrol') { this.state = 'investigate'; this.showMark('?'); callout('search', this.pos.distanceTo(p.pos), this.officer); this.searchT = 6; } this.last.copy(p.pos); }
       this.last.copy(p.pos); this.seeT = 0.5;
       if (this.aware >= 1 && this.state !== 'alert' && this.state !== 'alarmRun' && this.state !== 'cover') { this.setAlert(true); g.onSpotted(this); }
     } else {
@@ -203,7 +204,7 @@ export class Guard {
           const e = this.eye;
           if (g.world.los(e.x, e.y, e.z, o.pos.x, 0.3, o.pos.z)) {
             let a = Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z) - this.yaw; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
-            if (a < 1.1) { this.seenBodies.add(o); this.last.copy(o.pos); this.setAlert(false); this.searchT = 12; break; }
+            if (a < 1.1) { callout('body', this.pos.distanceTo(g.player.pos), this.officer); this.seenBodies.add(o); this.last.copy(o.pos); this.setAlert(false); this.searchT = 12; break; }
           }
         }
       }
@@ -231,7 +232,7 @@ export class Guard {
       this.searchT -= dt;
       if (!this.static && this.pos.distanceTo(this.last) > 1.2) { this.moveTo(this.last.x, this.last.z, 1.9 * limpF, dt); walk = 1; }
       else this.yaw += dt * 1.2;
-      if (this.searchT <= 0) { this.state = 'patrol'; this.aware = 0.2; }
+      if (this.searchT <= 0) { if (this.aware > 0.55) callout('lost', this.pos.distanceTo(g.player.pos), this.officer); this.state = 'patrol'; this.aware = 0.2; }
     } else if (this.state === 'alarmRun') {
       const pn = this.panel;
       if (!pn || pn.broken || g.alarm.on || pn.disabledT > 0) { this.state = 'alert'; }
@@ -254,7 +255,7 @@ export class Guard {
       }
       this.searchT = 10;
     } else if (this.state === 'alert') {
-      if (this.wantCover && !this.static && this.alertT > 0.3) { this.wantCover = false; const c = this.findCover(); if (c) { this.coverPt = c; this.state = 'cover'; this.inCover = false; this.peek = false; this.coverT = 1.5; this.coverChecks = 30; } }
+      if (this.wantCover && !this.static && this.alertT > 0.3) { this.wantCover = false; const c = this.findCover(); if (c) { if (Math.random() < 0.5) callout('cover', this.pos.distanceTo(p.pos), this.officer); this.coverPt = c; this.state = 'cover'; this.inCover = false; this.peek = false; this.coverT = 1.5; this.coverChecks = 30; } }
       this.alertT += dt;
       if (seesNow) {
         this.faceTo(p.pos.x, p.pos.z, dt, 5);
