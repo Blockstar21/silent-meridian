@@ -500,7 +500,7 @@ export class Level {
 export const MISSIONS = [
   {
     id: 'whiteout', name: 'Whiteout Relay', place: 'Kessler Pass Relay Station, 2,900 m', snow: true, night: false,
-    pic: 'linear-gradient(160deg,#cfd9e4,#7e93aa 60%,#3b4e63)',
+    pic: "url(img/card-whiteout.jpg) center/cover, linear-gradient(160deg,#cfd9e4,#7e93aa 60%,#3b4e63)",
     brief: 'The Obsidian Choir has taken over a mountain radar relay and is using it to listen in on half the continent. Get in through the south fence, take their uplinks offline, and get out on the cable car before the next shift arrives. Keep it quiet if you can: every guard who sees you can run for an alarm panel.',
     targetTime: [300, 360, 420],
     bounds: [-58, 58, -58, 58],
@@ -509,7 +509,7 @@ export const MISSIONS = [
   },
   {
     id: 'docks', name: 'Saltmarsh Docks', place: 'Saltmarsh container port, 02:40', snow: false, night: true,
-    pic: 'linear-gradient(160deg,#1a2d44,#0c1622 60%,#e8b04a 140%)',
+    pic: "url(img/card-docks.jpg) center/cover, linear-gradient(160deg,#1a2d44,#0c1622 60%,#e8b04a 140%)",
     brief: 'The relay logs point to a shipment leaving Saltmarsh tonight. Tag the Choir containers, copy the shipping manifest from the dock office, and slip out on the boat waiting at the north quay. The yard is dark, so stay out of the lamp light.',
     targetTime: [330, 390, 450],
     bounds: [-54, 54, -50, 54],
@@ -518,7 +518,7 @@ export const MISSIONS = [
   },
   {
     id: 'quarry', name: 'Ochre Pass Quarry', place: 'Ochre Pass open-cut quarry, 18:40', snow: false, night: false, sky: 'dusk', weather: 'dust',
-    pic: 'linear-gradient(160deg,#f0a868,#b8643a 55%,#3b5584 130%)',
+    pic: "url(img/card-quarry.jpg) center/cover, linear-gradient(160deg,#f0a868,#b8643a 55%,#3b5584 130%)",
     brief: "The manifest named a buyer, C. Vale, and his cargo is moving inland hidden under ore. Tag the two haul trucks carrying it, download the quarry's blast schedule from the site office, and drive out in the jeep on the canyon road. The sun is low, so long shadows hide you, but the open pit gives guards long sight lines.",
     targetTime: [330, 390, 450],
     bounds: [-54, 54, -50, 54],
@@ -527,7 +527,7 @@ export const MISSIONS = [
   },
   {
     id: 'gardens', name: 'Lantern Gardens', place: "C. Vale's lakeside villa, 21:15", snow: false, night: true, sky: 'twilight', weather: 'fireflies',
-    pic: 'linear-gradient(160deg,#121a3a,#7a5576 70%,#ffcf7a 140%)',
+    pic: "url(img/card-gardens.jpg) center/cover, linear-gradient(160deg,#121a3a,#7a5576 70%,#ffcf7a 140%)",
     brief: 'Vale is hosting a garden party at his lakeside villa, and his security wears suits tonight. Photograph his ledger in the study pavilion, bug his car in the forecourt, and leave on the launch at the end of the pier. Lanterns light the paths, so keep to the hedges.',
     targetTime: [330, 390, 450],
     bounds: [-56, 54, -52, 56],
