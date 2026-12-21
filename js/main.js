@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic, setAmbience, updateAmbience }
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 20';
+const BUILD = 'Update 21';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -191,7 +191,7 @@ function disposeScene(s) {
   if (!s) return;
   s.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.dispose()); } });
 }
-function startMission(mi, diff, vr = false) {
+function startMission(mi, diff, vr = false) { clearHeld();
   disposeScene(game.scene);
   backdrop = false; const m = MISSIONS[mi]; game.mission = m; game.mi = mi; game.diff = diff; game.mods = save.mods;
   const scene = new THREE.Scene(); game.scene = scene;
@@ -513,13 +513,13 @@ let lockIgnore = 0;
 document.addEventListener('pointerlockchange', () => { lockIgnore = performance.now() + 150; });
 // touch controls
 let isTouchEvent = false;
-const touch = { joyId: null, joyX: 0, joyY: 0, ox: 0, oy: 0, lookId: null, lx: 0, ly: 0, dx: 0, dy: 0, fire: false, firePressed: false, aim: false, use: false };
+const touch = window.__touch = { joyId: null, joyX: 0, joyY: 0, ox: 0, oy: 0, lookId: null, lx: 0, ly: 0, dx: 0, dy: 0, fire: false, firePressed: false, aim: false, use: false };
 const joy = $('joy');
 function tbtn(id, down, up) {
   const el = $(id);
   el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.classList.add('on'); initAudio(); down && down(e); try { el.setPointerCapture(e.pointerId); } catch (er) { } });
   const end = e => { el.classList.remove('on'); up && up(e); };
-  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
 }
 tbtn('tFire', () => { touch.fire = true; touch.firePressed = true; }, () => { touch.fire = false; });
 tbtn('tAim', () => { touch.aim = !touch.aim; $('tAim').classList.toggle('sel', touch.aim); }, () => { if (touch.aim) $('tAim').classList.add('on'); });
@@ -700,12 +700,15 @@ ${mods.map(m => `<label class="opt">${m[1]} <input type="checkbox" data-mod="${m
 }
 // watch
 let wTab = 'obj';
-function openWatch() {
+// drop any held buttons so nothing keeps firing after a menu, an app switch or a lost touch
+function clearHeld() { touch.fire = false; touch.firePressed = false; touch.fireLast = null; touch.use = false; mouseBtn = 0; mousePressed = false; rmb = false; padPrev = {}; if (game.player) game.player.needPress = true; const f = $('tFire'); if (f) f.classList.remove('on'); }
+addEventListener('blur', clearHeld); document.addEventListener('visibilitychange', () => { if (document.hidden) clearHeld(); });
+function openWatch() { clearHeld();
   if (!game.running || game.ended) return;
   game.paused = true; if (document.pointerLockElement) document.exitPointerLock();
   showScreen('watch'); renderWatch(); sfxPlay.beep();
 }
-function closeWatch() { showScreen(null); game.paused = false; clock.getDelta(); for (const k in pressedOnce) pressedOnce[k] = false; }
+function closeWatch() { clearHeld(); showScreen(null); game.paused = false; clock.getDelta(); for (const k in pressedOnce) pressedOnce[k] = false; }
 $('wResume').onclick = closeWatch;
 $('wQuit').onclick = () => abortMission();
 document.querySelectorAll('.wtabs button').forEach(b => b.onclick = () => { wTab = b.dataset.t; renderWatch(); });

@@ -117,12 +117,12 @@ export class Player {
   get w() { return WEAPONS[this.cur]; }
   get ws() { return this.weapons[this.cur]; }
   giveSMG(ammo) {
-    if (!this.weapons.kestrel) { this.weapons.kestrel = { mag: 30, res: Math.max(0, ammo - 30) }; this.game.toast('Picked up a Kestrel SMG'); return true; }
+    if (!this.weapons.kestrel) { this.weapons.kestrel = { mag: 30, res: Math.max(0, ammo - 30) }; this.needPress = true; this.game.toast('Picked up a Kestrel SMG'); return true; }
     this.weapons.kestrel.res = Math.min(240, this.weapons.kestrel.res + ammo); return false;
   }
   swap() {
     const list = Object.keys(this.weapons); if (list.length < 2) return;
-    this.cur = list[(list.indexOf(this.cur) + 1) % list.length]; this.swapT = 0.35; this.reloadT = 0; this.setModel(); sfxPlay.click();
+    this.cur = list[(list.indexOf(this.cur) + 1) % list.length]; this.needPress = true; this.swapT = 0.35; this.reloadT = 0; this.setModel(); sfxPlay.click();
   }
   reload() {
     const s = this.ws; if (this.reloadT > 0 || s.mag >= this.w.mag) return;
@@ -136,6 +136,8 @@ export class Player {
   }
   tryFire(held, justPressed) {
     if (!this.alive || this.reloadT > 0 || this.swapT > 0 || this.fireT > 0) return false;
+    // a fresh trigger press is needed after any weapon change, so a held or stuck button never empties a new gun
+    if (this.needPress) { if (!justPressed) return false; this.needPress = false; }
     if (!this.w.auto && !justPressed) return false;
     const s = this.ws;
     if (s.mag <= 0) { if (justPressed) { sfxPlay.click(); this.reload(); } return false; }
