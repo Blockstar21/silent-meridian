@@ -333,6 +333,12 @@ export class Guard {
     f.hips.position.y = 0.97 - Math.abs(s) * 0.03 * (walk ? 1 : 0) - (this.limp > 0 ? 0.05 : 0);
     f.hips.rotation.y = s * 0.08 * amp;
     f.torso.rotation.y = -s * 0.1 * amp;
+    // shoulders roll with each step, the head steadies against it, and the body leans into turns
+    const dyaw = Math.atan2(Math.sin(this.yaw - (this.prevYaw ?? this.yaw)), Math.cos(this.yaw - (this.prevYaw ?? this.yaw))) / Math.max(dt, 1e-3); this.prevYaw = this.yaw;
+    this.turnLean = (this.turnLean || 0) + (Math.max(-0.12, Math.min(0.12, -dyaw * 0.03 * (walk ? 1 : 0.3))) - (this.turnLean || 0)) * Math.min(1, dt * 5);
+    f.torso.rotation.z = c * 0.035 * amp + this.turnLean;
+    f.head.rotation.z = -c * 0.025 * amp - this.turnLean * 0.6;
+    f.hips.rotation.z = -c * 0.02 * amp;
     // arms hold the rifle: ready (low) or aiming (shouldered), hands placed by IK
     const k = aim ? 1 : 0;
     this.aimK = (this.aimK || 0) + (k - (this.aimK || 0)) * Math.min(1, dt * 6);
@@ -340,6 +346,7 @@ export class Guard {
     f.gun.position.lerpVectors(POSE.ready.p, POSE.aim.p, a);
     _q1.setFromEuler(POSE.ready.r); _q2.setFromEuler(POSE.aim.r); f.gun.quaternion.slerpQuaternions(_q1, _q2, a);
     f.gun.position.y += Math.sin(this.phase) * 0.008 * (walk ? 1 : 0);
+    if (walk > 1.5 && a < 0.5) { f.gun.position.x += Math.sin(this.phase) * 0.018; f.gun.rotation.z += Math.sin(this.phase) * 0.06; f.gun.rotation.x -= 0.15; }
     f.torso.rotation.x = 0.05 * a + (walk > 1.5 ? 0.14 : 0);
     f.head.rotation.y = this.headTurn();
     f.head.rotation.x = -0.05 * a - (walk > 1.5 ? 0.1 : 0);
@@ -359,7 +366,7 @@ export class Guard {
       f.lL.th.rotation.z = (sway - 0.5) * 0.06; f.lR.th.rotation.z = (sway - 0.5) * 0.06;
       f.lL.kn.rotation.x = Math.max(f.lL.kn.rotation.x, (1 - sway) * 0.12); f.lR.kn.rotation.x = Math.max(f.lR.kn.rotation.x, sway * 0.12);
       if (!aim) { f.head.rotation.y += Math.sin(this.lookT * 0.37 + this.id * 2) * 0.35 * Math.max(0, Math.sin(this.lookT * 0.21 + this.id)); f.head.rotation.x += Math.sin(this.lookT * 0.5) * 0.05; }
-    } else { f.hips.position.x = 0; f.hips.rotation.z = 0; f.lL.th.rotation.z = 0; f.lR.th.rotation.z = 0; }
+    } else { f.hips.position.x = 0; f.lL.th.rotation.z = 0; f.lR.th.rotation.z = 0; }
     // hit reactions
     if (this.flinch > 0) {
       this.flinch -= dt; const q = Math.sin(this.flinch / 0.35 * Math.PI);
