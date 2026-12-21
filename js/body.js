@@ -275,6 +275,8 @@ export function buildHuman(styleName, seed, flashTex) {
     const wr = new THREE.Group(); wr.position.y = -0.255; el.add(wr);
     M(g.cuff, glove, wr, 0, 0.02, 0);
     M(g.palm, glove, wr, 0, -0.045, 0.004);
+    { const kb = M(new THREE.CapsuleGeometry(0.008, 0.05, 3, 8), glove, wr, 0, -0.072, 0.016); kb.rotation.z = Math.PI / 2; kb.scale.set(1, 1, 0.8); // knuckle ridge
+      const cuff = M(new THREE.CylinderGeometry(0.036, 0.04, 0.028, 16, 1, true), glove, wr, 0, -0.006, 0.0); cuff.material = glove; cuff.scale.set(1, 1, 0.75); }
     for (let i = 0; i < 4; i++) {
       const f = new THREE.Group(); f.position.set(-0.024 + i * 0.016, -0.075, 0.01); wr.add(f);
       const a = M(g.finger, glove, f, 0, -0.012, 0); const k = new THREE.Group(); k.position.y = -0.03; k.rotation.x = 1.3; f.add(k); M(g.finger, glove, k, 0, -0.012, 0).scale.set(0.95, 0.85, 0.95);
