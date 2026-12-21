@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic } from './audio.js';
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 6';
+const BUILD = 'Update 7';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -835,7 +835,9 @@ function startBackdrop() {
   game.player.pos.set(0, 0, 60); game.player.alive = false;
   game.objectives = []; backdrop = true; game.player.view.visible = false;
 }
-renderer.setAnimationLoop(() => {
+let loopErr = 0;
+renderer.setAnimationLoop(() => { try { frame(); } catch (e) { if (loopErr++ < 3) console.error('frame error', e && e.message, e && e.stack); } });
+function frame() {
   const dt = Math.min(0.05, clock.getDelta());
   if (game.running && !game.paused) update(dt);
   else {
@@ -849,7 +851,7 @@ renderer.setAnimationLoop(() => {
   }
   if (game.running) game.player.view.visible = !vrOn;
   if (game.scene) renderer.render(game.scene, camera);
-});
+}
 
 // claude.ai keeps the last chosen mission across page reloads
 function hot() { try { window.claude?.hot?.snapshot(() => ({ m: selM, d: selD })); } catch (e) { } }

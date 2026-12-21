@@ -116,6 +116,13 @@ export class Guard {
     this.fall = { t: 0, ax: local.z > 0 ? 1 : -1, tw: (Math.random() - 0.5) * 0.6, part, sideways: Math.abs(local.x) > Math.abs(local.z) ? Math.sign(local.x) : 0 };
     sfxPlay.grunt(this.pos.distanceTo(this.game.player.pos));
     setTimeout(() => sfxPlay.thud(this.pos.distanceTo(this.game.player.pos)), 550);
+    // the rifle slips out of their hands and clatters to the ground
+    const gun = this.fig.gun; this.fig.flash.visible = false;
+    if (this.game.scene) {
+      this.game.scene.attach(gun);
+      const side = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).multiplyScalar((Math.random() - 0.5) * 1.6);
+      this.gunDrop = { v: dir.clone().setY(0).multiplyScalar(1.2).add(side).setY(1.2), w: new THREE.Vector3((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 8), rest: false };
+    }
     this.game.onGuardDown(this, part);
   }
   faceTo(x, z, dt, rate = 6) {
@@ -315,7 +322,24 @@ export class Guard {
   }
   animDeath(dt) {
     const fl = this.fall, f = this.fig; if (!fl) return;
-    if (fl.t > 1.6) return;
+    const gd = this.gunDrop;
+    if (gd && !gd.rest) {
+      gd.v.y -= 9.8 * dt; f.gun.position.addScaledVector(gd.v, dt);
+      f.gun.rotation.x += gd.w.x * dt; f.gun.rotation.y += gd.w.y * dt; f.gun.rotation.z += gd.w.z * dt;
+      if (f.gun.position.y < 0.05) {
+        f.gun.position.y = 0.05;
+        if (Math.abs(gd.v.y) < 1.5) { gd.rest = true; f.gun.rotation.set(0, f.gun.rotation.y, Math.PI / 2); sfxPlay.click(); }
+        else { gd.v.y *= -0.3; gd.v.x *= 0.4; gd.v.z *= 0.4; gd.w.multiplyScalar(0.4); }
+      }
+    }
+    if (fl.t > 0.75 && !this.pool && this.game.scene) {
+      const c = new THREE.Vector3(); f.torso.getWorldPosition(c);
+      const m = new THREE.Mesh(new THREE.CircleGeometry(0.5, 28), new THREE.MeshStandardMaterial({ color: 0x3a0806, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+      const pa = m.geometry.attributes.position; for (let i = 1; i < pa.count; i++) { const k = 0.7 + Math.random() * 0.45; pa.setX(i, pa.getX(i) * k); pa.setY(i, pa.getY(i) * k); }
+      m.rotation.set(-Math.PI / 2, 0, Math.random() * 6); m.position.set(c.x, 0.012, c.z); m.scale.setScalar(0.05); this.game.scene.add(m); this.pool = m;
+    }
+    if (this.pool && this.pool.scale.x < 1) this.pool.scale.setScalar(Math.min(1, this.pool.scale.x + dt * 0.25));
+    if (fl.t > 1.6) { if (!this.pool || this.pool.scale.x >= 1) return; fl.t += dt; return; }
     fl.t += dt;
     const t = fl.t;
     const crumple = Math.min(1, t / 0.28);
@@ -331,7 +355,8 @@ export class Guard {
     if (fl.part === 'head') f.head.rotation.x = -0.6 * fl.ax * crumple;
     f.body.rotation.x = -fl.ax * e * Math.PI / 2 * 0.97;
     f.body.rotation.z = fl.sideways * e * 0.4 + fl.tw * e;
-    f.body.position.y = e * 0.16 - crumple * 0.08 * (1 - e);
+    const bounce = drop >= 1 ? Math.max(0, Math.sin((t - 0.67) * 14) * Math.exp(-(t - 0.67) * 8) * 0.05) : 0;
+    f.body.position.y = e * 0.16 - crumple * 0.08 * (1 - e) + bounce;
     f.hips.position.y = 0.97 - crumple * 0.18;
     this.root.position.copy(this.pos);
   }
