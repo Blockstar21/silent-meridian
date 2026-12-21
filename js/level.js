@@ -1154,6 +1154,16 @@ function buildGardens(L, diff) {
   }
   L.building(-34, 6, 8, 7, 3.6, plaster, '#8a3a26');
   L.building(44, -18, 8, 6, 3.4, M('#ffffff', { map: tex.wood(), color: '#9a7a5a', roughness: 0.85 }), '#3a4a42');
+  { // a pergola with climbing vines beside the study pavilion, and boat doors on the boathouse facing the lake
+    const wd = L.mats.wood, vine = L.mats.leaf;
+    for (const [px, pz] of [[-28.5, 2], [-28.5, 10], [-25.5, 2], [-25.5, 10]]) { L.mesh(new THREE.CylinderGeometry(0.1, 0.12, 2.8, 10), M('#efe9dc', { roughness: 0.6 }), px, 1.4, pz); L.world.circle(px, pz, 0.15, 2.8); }
+    for (let i = 0; i < 7; i++) L.mesh(L.geo.rb(3.6, 0.12, 0.14, 0.03), wd, -27, 2.88, 1.6 + i * 1.4);
+    for (const px of [-28.5, -25.5]) L.mesh(L.geo.rb(0.16, 0.16, 9, 0.03), wd, px, 2.75, 6);
+    for (let i = 0; i < 26; i++) { const b = L.mesh(new THREE.IcosahedronGeometry(0.28 + Math.random() * 0.25, 1), vine, -27 + (Math.random() - 0.5) * 3.4, 3.0 + Math.random() * 0.2, 1.6 + Math.random() * 8.8, 0, false); b.scale.y = 0.55; }
+    const bd = M('#ffffff', { map: tex.wood(), color: '#6a4a32', roughness: 0.8 });
+    for (const sz of [-1, 1]) { const d = L.mesh(new RoundedBoxGeometry(0.1, 2.4, 1.9, 3, 0.03), bd, 48.05, 1.3, -18 + sz * 1.0, 0, false); }
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffcf7a', emissiveIntensity: 2 })); lamp.position.set(48.2, 2.9, -18); L.root.add(lamp);
+  }
   // paths: a cross of paving around the fountain, and the gravel forecourt with the cars
   for (const [x, z, w, d] of [[0, 0, 4, 64], [0, 0, 70, 4], [-17, 30, 30, 14]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M('#ffffff', { map: tex.paving(), roughness: 0.85 })); p.material.map = p.material.map.clone(); p.material.map.needsUpdate = true; p.material.map.repeat.set(w / 4, d / 4); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.015, z); p.receiveShadow = true; L.root.add(p); }
   sedan(L, -22, 30, Math.PI / 2, '#1c2a3e'); sedan(L, -12, 28, Math.PI / 2 + 0.15, '#5a1e24'); sedan(L, -28, 26, -Math.PI / 2, '#d8d4cc');
