@@ -193,7 +193,15 @@ export function buildHuman(styleName, seed, flashTex) {
   M(g.torso, suit, torso);
   if (!st.noVest) {
     M(g.vest, vest, torso);
-    for (let i = -1; i <= 1; i++) M(g.pouch, vest, torso, i * 0.075, 0.22, 0.148).scale.set(0.85, 0.85, 0.9);
+    for (let i = -1; i <= 1; i++) {
+      M(g.pouch, vest, torso, i * 0.075, 0.22, 0.148).scale.set(0.85, 0.85, 0.9);
+      const fl = M(new THREE.CapsuleGeometry(0.02, 0.045, 4, 10), vest, torso, i * 0.075, 0.262, 0.163); fl.rotation.z = Math.PI / 2; fl.scale.set(0.75, 1, 0.45); // pouch flap
+      M(new THREE.SphereGeometry(0.0055, 8, 6), gunD, torso, i * 0.075, 0.255, 0.173); // snap
+    }
+    // rows of webbing stitched across the front panel, with a darker trim along the vest's edge
+    { const webM = mat(new THREE.Color(st.vest).multiplyScalar(0.72), { roughness: 0.9 });
+      for (const y of [0.31, 0.355, 0.4]) { const w = M(new THREE.TorusGeometry(0.17, 0.006, 4, 32, 1.1), webM, torso, 0, y, 0); w.rotation.set(Math.PI / 2, 0, Math.PI / 2 - 0.55); w.scale.set(1, 1, 0.5); }
+      const trim = M(new THREE.TorusGeometry(0.168, 0.007, 6, 40), webM, torso, 0, 0.14, 0); trim.rotation.x = Math.PI / 2; trim.scale.set(1, 0.95, 1); }
     for (const sx of [-1, 1]) { const st = M(new THREE.TorusGeometry(0.15, 0.018, 8, 20, Math.PI), vest, torso, sx * 0.11, 0.44, 0); st.rotation.set(0, Math.PI / 2, 0); st.scale.set(1, 0.55, 1); }
     const r = M(g.radio, gunD, torso, 0.12, 0.38, 0.135); r.rotation.z = 0.2; M(g.antenna, gunD, torso, 0.14, 0.48, 0.13);
   } else {
@@ -291,6 +299,11 @@ export function buildHuman(styleName, seed, flashTex) {
     const th = new THREE.Group(); th.position.set(side * 0.098, -0.03, 0); hips.add(th);
     M(g.thigh, pants, th);
     const pk = M(g.pouch, pants, th, side * 0.085, -0.2, 0.01); pk.rotation.y = side * Math.PI / 2; pk.scale.set(1.1, 1.3, 0.8);
+    if (side > 0 && !st.noVest) { // drop-leg holster: two thigh straps, the shell and a pistol grip standing out of it
+      for (const y of [-0.1, -0.24]) { const sp = M(new THREE.TorusGeometry(0.104 - (y < -0.2 ? 0.012 : 0), 0.008, 6, 24), gunD, th, 0, y, 0); sp.rotation.x = Math.PI / 2; }
+      const hs = M(new THREE.CapsuleGeometry(0.036, 0.13, 4, 10), gunD, th, 0.1, -0.17, 0.02); hs.scale.set(0.55, 1, 1); hs.rotation.x = -0.12;
+      const gp = M(new THREE.CapsuleGeometry(0.018, 0.045, 4, 8), mat('#1a1c1f', { roughness: 0.6 }), th, 0.1, -0.045, -0.012); gp.rotation.x = -0.4; gp.scale.set(0.8, 1, 1.2);
+    }
     const kn = new THREE.Group(); kn.position.y = -0.44; th.add(kn);
     M(g.knee, pants, kn);
     if (!st.tie) { const kp = M(g.kneePad, vest, kn, 0, 0.0, 0.035); kp.rotation.x = Math.PI / 2; }
