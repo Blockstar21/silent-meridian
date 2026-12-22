@@ -758,9 +758,21 @@ function buildDocks(L, diff) {
   L.ground(tex.asphalt(), 26, '#c4c9ce', 0.3, 0.18);
   L.weather('rain');
   // water and quay edge to the north
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 160), M('#ffffff', { map: tex.water(), roughness: 0.05, metalness: 0.6 }));
+  // the harbour swells: low rolling waves bend the surface on the graphics card, so the lamps' reflections wobble
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 160, LOW_END ? 60 : 160, LOW_END ? 24 : 64), M('#ffffff', { map: tex.water(), roughness: 0.05, metalness: 0.6 }));
   water.material.map.repeat.set(40, 16); water.rotation.x = -Math.PI / 2; water.position.set(0, -1.2, -130); L.root.add(water);
-  L.anim.push(dt => { water.material.map.offset.x += dt * 0.01; water.material.map.offset.y += dt * 0.006; });
+  { const wu = { value: 0 }; water.material.onBeforeCompile = sh => { sh.uniforms.uWave = wu;
+      sh.vertexShader = 'uniform float uWave;\nfloat wv(vec2 p){ return sin(p.x*0.21+uWave*1.1)*0.16 + sin(p.y*0.33-uWave*0.8+p.x*0.07)*0.11 + sin((p.x+p.y)*0.9+uWave*2.3)*0.035; }\n' + sh.vertexShader
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n{ float e=0.5; float h0=wv(position.xy); objectNormal = normalize(vec3(-(wv(position.xy+vec2(e,0.))-h0)/e, -(wv(position.xy+vec2(0.,e))-h0)/e, 1.0)); }')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z += wv(position.xy) * smoothstep(-80.0, -30.0, position.y);'); };
+    water.material.needsUpdate = true;
+    L.anim.push(dt => { wu.value += dt; water.material.map.offset.x += dt * 0.01; water.material.map.offset.y += dt * 0.006; }); }
+  // a pale line of foam where the swell slaps the quay wall
+  { const fc = document.createElement('canvas'); fc.width = 256; fc.height = 32; const fg = fc.getContext('2d'); for (let i = 0; i < 900; i++) { const y = Math.random() ** 2 * 32; fg.fillStyle = `rgba(230,240,245,${0.5 * (1 - y / 32)})`; fg.beginPath(); fg.arc(Math.random() * 256, y, 0.6 + Math.random() * 1.8, 0, 7); fg.fill(); }
+    const ft = new THREE.CanvasTexture(fc); ft.wrapS = THREE.RepeatWrapping; ft.repeat.set(30, 1);
+    const foam = new THREE.Mesh(new THREE.PlaneGeometry(140, 1.6), new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, opacity: 0.55 }));
+    foam.rotation.x = -Math.PI / 2; foam.position.set(0, -1.08, -54.2); L.root.add(foam);
+    L.anim.push(dt => { ft.offset.x += dt * 0.02; foam.material.opacity = 0.4 + Math.sin(performance.now() * 0.0012) * 0.15; }); }
   L.mesh(L.geo.rb(140, 1.4, 4, 0.2), L.mats.concrete, 0, -0.69, -51.5);
   {
     const bp = [[0.3, 0], [0.3, 0.06], [0.22, 0.1], [0.2, 0.42], [0.3, 0.48], [0.32, 0.56], [0.24, 0.62], [0, 0.64]].map(q => new THREE.Vector2(q[0], q[1]));
