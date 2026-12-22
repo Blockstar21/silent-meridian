@@ -234,9 +234,13 @@ export class Level {
   }
   barrel(x, z, col = '#2f6f8f') {
     const m = M('#ffffff', { map: tex.grime(col, 'b' + col), roughness: 0.5, metalness: 0.35 });
-    const b = this.mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.0, 24), m, x, 0.5, z);
+    // steel drum turned on a lathe profile: rolled chime at top and bottom, two rolling hoops, a slight dent
+    const pts = [[0.0, 0.0], [0.325, 0.0], [0.345, 0.012], [0.348, 0.03], [0.337, 0.045], [0.338, 0.2], [0.356, 0.215], [0.356, 0.235], [0.338, 0.25], [0.34, 0.5], [0.338, 0.75], [0.356, 0.765], [0.356, 0.785], [0.338, 0.8], [0.337, 0.955], [0.348, 0.97], [0.345, 0.988], [0.325, 1.0], [0.0, 1.0]].map(q => new THREE.Vector2(q[0], q[1]));
+    const dg = new THREE.LatheGeometry(pts, 28); const dp = dg.attributes.position, da = Math.random() * 6;
+    for (let k = 0; k < dp.count; k++) { const X = dp.getX(k), Y = dp.getY(k), Z = dp.getZ(k), a = Math.atan2(Z, X); const dent = Math.max(0, Math.cos(a - da)) ** 6 * Math.max(0, 1 - Math.abs(Y - 0.55) / 0.22) * 0.03; const r = Math.hypot(X, Z); if (r > 0.3) { const f = (r - dent) / r; dp.setX(k, X * f); dp.setZ(k, Z * f); } }
+    dg.computeVertexNormals();
+    const b = this.mesh(dg, m, x, 0, z, Math.random() * 6);
     const lid = this.mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.02, 24), M(col, { roughness: 0.4, metalness: 0.45 }), x, 1.005, z, 0, false); const bung = this.mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 10), M('#2a2d30', { metalness: 0.6 }), x + 0.18, 1.02, z + 0.05, 0, false);
-    for (const y of [0.2, 0.8]) { const r = this.mesh(new THREE.TorusGeometry(0.355, 0.025, 6, 20), m, x, y, z); r.rotation.x = Math.PI / 2; }
     if (this.mission.snow) this.mesh(new THREE.CylinderGeometry(0.33, 0.35, 0.06, 20), this.mats.snowCap, x, 1.02, z, 0, false);
     this.world.circle(x, z, 0.38, 1.0);
   }
