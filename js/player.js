@@ -123,6 +123,13 @@ function buildSMG() {
   const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.05, 14), steel); hinge.position.set(-0.027, 0.03, -0.148); g.add(hinge);
   // sling loop at the front
   const loop = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.0022, 6, 14), steel); loop.rotation.y = Math.PI / 2; loop.position.set(-0.027, 0.01, 0.13); g.add(loop);
+  // a webbing sling clipped to the front loop, hanging in a loose curve under the gun to the rear hinge, with a slider buckle
+  { const webM = M('#2a2e25', { roughness: 0.95, bumpMap: STIP, bumpScale: 0.0008 });
+    const path = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.029, 0.005, 0.13), new THREE.Vector3(-0.034, -0.07, 0.09), new THREE.Vector3(-0.036, -0.13, -0.01), new THREE.Vector3(-0.035, -0.11, -0.1), new THREE.Vector3(-0.03, -0.02, -0.15)]);
+    const sl = new THREE.Mesh(new THREE.TubeGeometry(path, 28, 0.0035, 6), webM); sl.scale.set(1, 1, 1); g.add(sl);
+    const flat = new THREE.Mesh(new THREE.TubeGeometry(path, 28, 0.009, 4), webM); flat.scale.set(0.35, 1, 1); flat.position.x = -0.023; g.add(flat);
+    const bk = new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.0022, 5, 12), steel); bk.position.copy(path.getPoint(0.55)); bk.rotation.y = Math.PI / 2; bk.scale.set(1.3, 1, 1); g.add(bk);
+    g.userData.sling = flat; }
   // top rail with ridges, and an open reflex sight with tinted glass and a red dot
   const railGeos = [prof([[-0.11, 0.066], [0.1, 0.066], [0.1, 0.074], [-0.11, 0.074], [-0.11, 0.066]], 0.026, 0.002)];
   for (let i = 0; i < 16; i++) { const r = new THREE.CapsuleGeometry(0.0022, 0.02, 2, 6); r.rotateZ(Math.PI / 2); r.translate(0, 0.0765, -0.105 + i * 0.0135); railGeos.push(r); }
