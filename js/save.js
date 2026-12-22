@@ -19,7 +19,7 @@ function defaults() {
 }
 function fill(base, src) {
   for (const k in base) {
-    if (src[k] === undefined) src[k] = base[k];
+    if (src[k] === undefined || src[k] === null) src[k] = base[k];
     else if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && typeof src[k] === 'object') fill(base[k], src[k]);
   }
   return src;

@@ -212,6 +212,7 @@ export class Player {
     if (!this.alive || this.reloadT > 0 || this.swapT > 0 || this.fireT > 0) return false;
     // a fresh trigger press is needed after any weapon change, so a held or stuck button never empties a new gun
     if (this.needPress) { if (!justPressed) return false; this.needPress = false; }
+    if (!held && !justPressed) return false; // nothing on the trigger: never fire (the SMG kept going after release)
     if (!this.w.auto && !justPressed) return false;
     const s = this.ws;
     if (s.mag <= 0) { if (justPressed) { sfxPlay.click(); this.reload(); } return false; }

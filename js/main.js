@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic, setAmbience, updateAmbience }
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 69';
+const BUILD = 'Update 70';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -424,7 +424,7 @@ function update(dt) {
       const pts = L.reinf.filter(r => Math.hypot(r[0] - p.pos.x, r[1] - p.pos.z) > 18);
       for (let i = 0; i < 2 + (game.diff >= 1 ? 1 : 0); i++) {
         const r = pts[(Math.random() * pts.length) | 0] || L.reinf[0];
-        const g = new Guard(game, { x: r[0] + (Math.random() - 0.5) * 2, z: r[1] + (Math.random() - 0.5) * 2, style: game.mission.snow ? 'snow' : 'dock', seed: 50 + i });
+        const g = new Guard(game, { x: r[0] + (Math.random() - 0.5) * 2, z: r[1] + (Math.random() - 0.5) * 2, style: ((L.spawns.find(s => !/Officer|Boss/.test(s.style)) || {}).style) || (game.mission.snow ? 'snow' : 'dock'), seed: 50 + i });
         game.scene.add(g.root); g.last.copy(p.pos); g.state = 'alert'; g.aware = 1; g.searchT = 15; game.guards.push(g);
       }
       toast('Reinforcements are coming', 1.8);
@@ -562,6 +562,7 @@ $('tFire').addEventListener('pointerup', () => { touch.fireLast = null; });
 const tl = $('touch');
 tl.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') return; isTouchEvent = true; lastDevice = 'touch'; initAudio();
+  try { tl.setPointerCapture(e.pointerId); } catch (er) { } // keep the stick and look finger tracked even if they slide off the touch layer
   if (e.clientX < innerWidth * 0.42 && touch.joyId === null) {
     touch.joyId = e.pointerId; touch.ox = e.clientX; touch.oy = e.clientY; touch.joyX = touch.joyY = 0;
     joy.style.display = 'block'; joy.style.left = (e.clientX - 60) + 'px'; joy.style.top = (e.clientY - 60) + 'px'; joy.firstElementChild.style.transform = '';
@@ -575,7 +576,7 @@ tl.addEventListener('pointermove', e => {
   } else if (e.pointerId === touch.lookId) { touch.dx += e.clientX - touch.lx; touch.dy += e.clientY - touch.ly; touch.lx = e.clientX; touch.ly = e.clientY; }
 });
 const tEnd = e => { if (e.pointerId === touch.joyId) { touch.joyId = null; touch.joyX = touch.joyY = 0; joy.style.display = 'none'; } if (e.pointerId === touch.lookId) touch.lookId = null; };
-tl.addEventListener('pointerup', tEnd); tl.addEventListener('pointercancel', tEnd);
+tl.addEventListener('pointerup', tEnd); tl.addEventListener('pointercancel', tEnd); tl.addEventListener('lostpointercapture', tEnd);
 
 // gamepad
 let padPrev = {};
@@ -643,7 +644,7 @@ function menuPad(dt) {
   const mv = d => { i = i < 0 ? 0 : (i + d + items.length) % items.length; items.forEach(x => x.classList.remove('pad-focus')); items[i].classList.add('pad-focus'); items[i].focus(); lastDevice = 'pad'; };
   if ((cur.down || cur.right) && (!(menuPrev.down || menuPrev.right) || menuPadT <= 0)) { mv(1); menuPadT = 0.25; }
   if ((cur.up || cur.left) && (!(menuPrev.up || menuPrev.left) || menuPadT <= 0)) { mv(-1); menuPadT = 0.25; }
-  if (cur.a && !menuPrev.a && i >= 0) items[i].click();
+  if (cur.a && !menuPrev.a && items.length) { if (i < 0) { i = Math.max(0, items.findIndex(x => x.classList.contains('pri'))); items[i].focus(); lastDevice = 'pad'; } items[i].click(); } // A works even before anything has focus
   if (cur.b && !menuPrev.b) { const back = scr.querySelector('#mBack,#bBack,#wResume,#infoClose'); back && back.click(); }
   if (cur.start && !menuPrev.start && scr.id === 'watch') closeWatch();
   menuPrev = cur;
@@ -651,7 +652,7 @@ function menuPad(dt) {
 
 // ---------------------------------------------------------------- screens
 const SCREENS = ['title', 'missions', 'brief', 'debrief', 'watch', 'info'];
-function showScreen(id) { SCREENS.forEach(s => $(s).classList.toggle('hide', s !== id)); const f = id && $(id).querySelector('button.pri, button'); if (f && lastDevice === 'pad') setTimeout(() => f.focus(), 30); }
+function showScreen(id) { SCREENS.forEach(s => $(s).classList.toggle('hide', s !== id)); const f = id && ($(id).querySelector('button.pri:not([disabled])') || $(id).querySelector('button:not([disabled])')); if (f && lastDevice === 'pad') setTimeout(() => f.focus(), 30); }
 let selM = 0, selD = 0;
 function unlockedMission(i) { return i === 0 || Object.keys(missionRec(save, MISSIONS[i - 1].id).cleared).length > 0; }
 function unlockedDiff(i, d) { return d < 2 || !!missionRec(save, MISSIONS[i].id).cleared[1]; }
@@ -661,7 +662,7 @@ function renderMissions() {
     const r = missionRec(save, m.id), un = unlockedMission(i);
     const best = [0, 1, 2].map(d => r.best[d] ? `${DIFFS[d].name}: ${r.best[d].rank} in ${fmtT(r.best[d].time)}` : '').filter(Boolean).join(' · ');
     return `<button class="dos ${i === selM ? 'sel' : ''}" data-i="${i}" ${un ? '' : 'disabled'}><div class="pic" style="background:${m.pic}"></div><div class="small">${String(i + 1).padStart(2, '0')} · ${m.place}</div><h3>${un ? m.name : 'Classified'}</h3><div class="small">${un ? (best || 'Not cleared yet') : 'Clear the previous mission to open this file.'}</div></button>`;
-  }).join('') + `<div class="dos" style="opacity:.5"><div class="pic" style="background:linear-gradient(160deg,#333,#111)"></div><div class="small">03 · Location withheld</div><h3>Classified</h3><div class="small">More missions are being written.</div></div>`;
+  }).join('') + `<div class="dos" style="opacity:.5"><div class="pic" style="background:linear-gradient(160deg,#333,#111)"></div><div class="small">${String(MISSIONS.length + 1).padStart(2, '0')} · Location withheld</div><h3>Classified</h3><div class="small">More missions are being written.</div></div>`;
   $('dosList').querySelectorAll('button.dos').forEach(b => b.onclick = () => { selM = +b.dataset.i; if (!unlockedDiff(selM, selD)) selD = 0; renderMissions(); });
   $('diffList').innerHTML = DIFFS.map((d, i) => `<button class="${i === selD ? 'sel' : ''}" data-d="${i}" ${unlockedDiff(selM, i) ? '' : 'disabled'}>${d.name}${unlockedDiff(selM, i) ? '' : ' (locked)'}</button>`).join('');
   $('diffList').querySelectorAll('button').forEach(b => b.onclick = () => { selD = +b.dataset.d; renderMissions(); });
@@ -725,16 +726,17 @@ ${mods.map(m => `<label class="opt">${m[1]} <input type="checkbox" data-mod="${m
     if (game.running) game.player.setModel();
     writeSave(save);
   };
-  el.querySelectorAll('input').forEach(i => i.addEventListener('input', on));
+  el.querySelectorAll('input').forEach(i => { i.addEventListener('input', on); i.addEventListener('change', on); });
 }
 // watch
 let wTab = 'obj';
 // drop any held buttons so nothing keeps firing after a menu, an app switch or a lost touch
-function clearHeld() { touch.fire = false; touch.firePressed = false; touch.fireLast = null; touch.use = false; mouseBtn = 0; mousePressed = false; rmb = false; padPrev = {}; if (game.player) game.player.needPress = true; const f = $('tFire'); if (f) f.classList.remove('on'); }
+function clearHeld() { touch.fire = false; touch.firePressed = false; touch.fireLast = null; touch.use = false; touch.joyId = null; touch.joyX = touch.joyY = 0; touch.lookId = null; if (joy) joy.style.display = 'none'; mouseBtn = 0; mousePressed = false; rmb = false; padPrev = Object.fromEntries([...Array(17)].map((_, i) => [i, true])); /* a trigger still held from the menu is not a fresh press */ if (game.player) game.player.needPress = true; const f = $('tFire'); if (f) f.classList.remove('on'); }
 addEventListener('blur', clearHeld); document.addEventListener('visibilitychange', () => { if (document.hidden) clearHeld(); });
 function openWatch() { clearHeld();
   if (!game.running || game.ended) return;
   game.paused = true; if (document.pointerLockElement) document.exitPointerLock();
+  menuPrev = { up: true, down: true, left: true, right: true, a: true, b: true, start: true }; // the Start press that opened the watch must not close it again
   showScreen('watch'); renderWatch(); sfxPlay.beep();
 }
 function closeWatch() { clearHeld(); showScreen(null); game.paused = false; clock.getDelta(); for (const k in pressedOnce) pressedOnce[k] = false; }
