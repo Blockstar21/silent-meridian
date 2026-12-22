@@ -358,6 +358,15 @@ export class Guard {
     // feet stay level with the ground
     f.lL.an.rotation.x = -(f.lL.th.rotation.x + f.lL.kn.rotation.x) * 0.9;
     f.lR.an.rotation.x = -(f.lR.th.rotation.x + f.lR.kn.rotation.x) * 0.9;
+    // blinking every few seconds, and brows that pull down and in when they are alert
+    if (f.lids && f.lids.length) {
+      this.blinkT = (this.blinkT ?? 1 + Math.random() * 3) - dt;
+      if (this.blinkT < -0.14) this.blinkT = 2 + Math.random() * 4;
+      const close = this.blinkT < 0 ? Math.sin(-this.blinkT / 0.14 * Math.PI) : 0;
+      for (const l of f.lids) l.rotation.x = -0.35 + close * 1.05;
+      this.frown = (this.frown || 0) + ((aim ? 1 : 0) - (this.frown || 0)) * Math.min(1, dt * 4);
+      for (const b of f.brows) { b.position.y = b.userData.y0 - this.frown * 0.004; b.rotation.z = Math.PI / 2 + b.userData.side * (0.12 - this.frown * 0.22); }
+    }
     // breathing, weight shifting from foot to foot and the odd glance about when standing
     f.torso.scale.y = 1 + Math.sin(this.lookT * 2.2) * 0.008;
     if (!walk) {

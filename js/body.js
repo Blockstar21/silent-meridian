@@ -185,7 +185,7 @@ export function buildHuman(styleName, seed, flashTex) {
   const lipM = mat(new THREE.Color(skinC).multiplyScalar(0.78).lerp(new THREE.Color('#b05a50'), 0.25), { roughness: 0.4 });
   const M = (geo, m, p, x = 0, y = 0, z = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = true; p.add(me); return me; };
   const H = (geo, part, p, x = 0, y = 0, z = 0) => { const me = new THREE.Mesh(geo, hitMat); me.position.set(x, y, z); me.userData.part = part; me.userData.isGuardHit = true; p.add(me); hit.push(me); return me; };
-  const hit = [];
+  const hit = [], lids = [], brows = [];
   const root = new THREE.Group();
   const body = new THREE.Group(); root.add(body);
   const hips = new THREE.Group(); hips.position.y = 0.97; body.add(hips);
@@ -237,8 +237,8 @@ export function buildHuman(styleName, seed, flashTex) {
     const ir = new THREE.Mesh(g.iris, irisM); ir.position.set(s * 0.033, 0.016, 0.0953); face.add(ir);
     const pu = new THREE.Mesh(g.pupil, pupilM); pu.position.set(s * 0.033, 0.016, 0.0956); face.add(pu);
     const hl = new THREE.Mesh(g.glint, glintM); hl.position.set(s * 0.033 + 0.0025, 0.0185, 0.0958); face.add(hl);
-    const lid = M(g.lid, skin, face, s * 0.033, 0.0175, 0.0842); lid.rotation.x = -0.35;
-    const br = M(g.brow, hairM, face, s * 0.037, 0.039, 0.094); br.rotation.set(0, s * 0.15, Math.PI / 2 + s * 0.12);
+    const lid = M(g.lid, skin, face, s * 0.033, 0.0175, 0.0842); lid.rotation.x = -0.35; lids.push(lid);
+    const br = M(g.brow, hairM, face, s * 0.037, 0.039, 0.094); br.rotation.set(0, s * 0.15, Math.PI / 2 + s * 0.12); br.userData.side = s; br.userData.y0 = 0.039; brows.push(br);
     const ear = M(g.ear, skin, face, s * 0.094, 0.0, -0.008); ear.rotation.y = s * 0.3;
   }
   if (st.head !== 'balaclava') M(g.lip, lipM, face, 0, -0.052, 0.088).rotation.x = -0.15;
@@ -345,7 +345,7 @@ export function buildHuman(styleName, seed, flashTex) {
     const kn = M(new THREE.CapsuleGeometry(0.015, 0.12, 4, 8), gunD, hips, -0.17, -0.12, 0.02); kn.rotation.z = 0.1;
   }
   if (st.head === 'cap' && rnd(5) > 0.5) { const g2 = M(new THREE.CapsuleGeometry(0.008, 0.05, 3, 6), mat('#202020', { roughness: 0.2, metalness: 0.4 }), face, 0, 0.018, 0.103); g2.rotation.z = Math.PI / 2; } // glasses bar
-  return { root, body, hips, torso, head, aL, aR, lL, lR, gun, flash, hit, tall };
+  return { root, body, hips, torso, head, aL, aR, lL, lR, gun, flash, hit, tall, lids, brows };
 }
 
 // ---------------------------------------------------------------- two-bone arm IK
