@@ -249,7 +249,12 @@ export class Level {
     const ct = tex.container().clone(); ct.needsUpdate = true; ct.repeat.set(alongX ? 3 : 1.2, 1);
     const m = M(col, { map: ct, roughness: 0.5, metalness: 0.35 });
     for (let i = 0; i < stack; i++) {
-      const c = this.mesh(this.geo.rb(w, h, d, 0.06), m, x, h / 2 + i * h, z);
+      const c = this.mesh(corrugated(w, h, d), m, x, h / 2 + i * h, z);
+      // top and bottom rails over the ribs, and door hinges, handles and keepers at the end
+      for (const yy of [0.06, h - 0.06]) for (const side of [-1, 1]) { const rail = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, (alongX ? w : d) - 0.4, 3, 8), m); rail.rotation.set(alongX ? 0 : Math.PI / 2, 0, alongX ? Math.PI / 2 : 0); rail.position.set(x + (alongX ? 0 : side * (w / 2 + 0.005)), i * h + yy, z + (alongX ? side * (d / 2 + 0.005) : 0)); this.root.add(rail); }
+      { const ex = alongX ? x + w / 2 + 0.04 : x, ez = alongX ? z : z + d / 2 + 0.04;
+        for (const o of [-0.45, 0.45]) for (const hy of [0.7, 1.9]) { const hd = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.22, 3, 6), this.mats.metal); hd.rotation.set(alongX ? Math.PI / 2 : 0, 0, alongX ? 0 : Math.PI / 2); hd.rotation.order = 'YXZ'; if (!alongX) hd.rotation.set(0, 0, Math.PI / 2); else hd.rotation.set(Math.PI / 2, 0, 0); hd.position.set(ex + (alongX ? 0.02 : o + 0.12), i * h + hy, ez + (alongX ? o + 0.12 : 0.02)); this.root.add(hd); }
+        for (const sd of [-1, 1]) for (const hy of [0.4, 1.3, 2.2]) { const hg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.16, 10), this.mats.dark); hg.position.set(ex + (alongX ? 0 : sd * 1.18), i * h + hy, ez + (alongX ? sd * 1.18 : 0)); this.root.add(hg); } }
       // corner castings and door bars
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) this.mesh(this.geo.rb(0.22, 0.22, 0.22, 0.04), this.mats.dark, x + sx * (w / 2 - 0.08), i * h + 0.1, z + sz * (d / 2 - 0.08), 0, false);
       const endX = alongX ? x + w / 2 + 0.03 : x, endZ = alongX ? z : z + d / 2 + 0.03;
@@ -922,6 +927,18 @@ function buildDocks(L, diff) {
 }
 
 // ---------------------------------------------------------------- mission 3: an original desert quarry at sunset
+// a container shell with trapezoid ribs pressed into each wall, flat near the corner posts
+function corrugated(w, h, d) {
+  const g = new THREE.BoxGeometry(w, h, d, Math.round(w / 0.07), 1, Math.round(d / 0.07)); const p = g.attributes.position;
+  const wave = t => { const f = ((t % 0.28) + 0.28) % 0.28 / 0.28; return f < 0.2 ? f / 0.2 : f < 0.5 ? 1 : f < 0.7 ? 1 - (f - 0.5) / 0.2 : 0; };
+  for (let i = 0; i < p.count; i++) {
+    const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i);
+    if (Math.abs(Math.abs(X) - w / 2) < 1e-4 && Math.abs(Z) < d / 2 - 0.15) p.setX(i, X - Math.sign(X) * 0.035 * wave(Z));
+    else if (Math.abs(Math.abs(Z) - d / 2) < 1e-4 && Math.abs(X) < w / 2 - 0.15) p.setZ(i, Z - Math.sign(Z) * 0.035 * wave(X));
+    else if (Math.abs(Y - h / 2) < 1e-4 && Math.abs(X) < w / 2 - 0.1 && Math.abs(Z) < d / 2 - 0.1) p.setY(i, Y - 0.02 * wave(w > d ? X : Z));
+  }
+  g.computeVertexNormals(); return g;
+}
 function mesa(L, x, z, r, h, seed) {
   // a sandstone butte: a jittered column with layered rock bands
   const g = new THREE.CylinderGeometry(r * 0.78, r, h, 28, 10); const p = g.attributes.position, col = new Float32Array(p.count * 3);
