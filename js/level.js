@@ -270,9 +270,18 @@ export class Level {
   rock(x, z, s) {
     const g0 = new THREE.IcosahedronGeometry(s, 4); g0.deleteAttribute('normal'); g0.deleteAttribute('uv'); const g = mergeVertices(g0); const p = g.attributes.position;
     const sd = Math.random() * 10;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i) / s, y = p.getY(i) / s, z = p.getZ(i) / s; const k = 0.88 + Math.sin(x * 2.3 + sd) * 0.1 + Math.sin(y * 3.1 + z * 2.2 + sd) * 0.07 + Math.sin(x * 7 + z * 6) * 0.025 + (y > 0.5 ? -0.08 * (y - 0.5) : 0); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.72, p.getZ(i) * k); }
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i) / s, y = p.getY(i) / s, z = p.getZ(i) / s; const k = 0.88 + Math.sin(x * 2.3 + sd) * 0.1 + Math.sin(y * 3.1 + z * 2.2 + sd) * 0.07 + Math.sin(x * 7 + z * 6) * 0.025 + Math.abs(Math.sin(x * 13 + y * 9 + sd)) * 0.045 - Math.abs(Math.sin(z * 17 - y * 11)) * 0.03 + (y > 0.5 ? -0.08 * (y - 0.5) : 0); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.72, p.getZ(i) * k); }
     g.computeVertexNormals();
-    const m = this.mesh(g, M('#8a8f96', { roughness: 0.95 }), x, s * 0.3, z, Math.random() * 6);
+    // colour by layer and slope: faint strata bands, darker cracks, paler weathered tops, lichen on some
+    const base = new THREE.Color(this.mission.weather === 'dust' ? '#8a6448' : this.mission.snow ? '#6c727a' : '#7d8288'), dark = base.clone().multiplyScalar(0.55), pale = base.clone().lerp(new THREE.Color('#d8d4cc'), 0.35), lich = new THREE.Color(this.mission.snow ? '#7a8a6a' : '#8a8a4a');
+    const nn = g.attributes.normal, cols = new Float32Array(p.count * 3), c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) { const Y = p.getY(i) / s, up = nn.getY(i); const band = 0.5 + 0.5 * Math.sin(Y * 14 + Math.sin(p.getX(i) * 3 / s + sd) * 1.5); const crack = Math.max(0, Math.sin(p.getX(i) * 11 / s + p.getZ(i) * 7 / s + sd) - 0.85) * 5;
+      c.copy(base).lerp(pale, Math.max(0, up) * 0.35).lerp(dark, Math.min(1, crack + band * 0.38)).multiplyScalar(0.92 + Math.random() * 0.16); if (Math.sin(p.getX(i) * 5 / s + sd * 2) * Math.cos(p.getZ(i) * 4 / s) > 0.6 && up > 0.2) c.lerp(lich, 0.45);
+      cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    const m = this.mesh(g, M('#ffffff', { roughness: 0.92, vertexColors: true, flatShading: true }), x, s * 0.3, z, Math.random() * 6);
+    // a few loose stones around the foot
+    for (let k = 0; k < 4; k++) { const a = Math.random() * 6.28, d = s * (0.95 + Math.random() * 0.4), ps = s * (0.08 + Math.random() * 0.1); const st = new THREE.Mesh(new THREE.DodecahedronGeometry(ps, 1), M(base.clone().multiplyScalar(0.8 + Math.random() * 0.3), { roughness: 0.95 })); st.scale.y = 0.6; st.position.set(x + Math.cos(a) * d, ps * 0.4, z + Math.sin(a) * d); st.rotation.set(Math.random(), Math.random(), Math.random()); st.castShadow = true; st.receiveShadow = true; this.root.add(st); }
     if (this.mission.snow) { const c = this.mesh(new THREE.SphereGeometry(s * 0.75, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.35), this.mats.snowCap, x, s * 0.45, z, 0, false); c.scale.y = 0.6; }
     this.world.circle(x, z, s * 0.85, s * 0.9);
   }
