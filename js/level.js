@@ -1132,6 +1132,27 @@ function hedge(L, x, z, len, alongX, h = 2.1) {
   L.mesh(g, leaf, x, h / 2, z);
   const n = Math.floor(len / 1.4);
   for (let i = 0; i < n; i++) { const t = (i + 0.5) / n - 0.5; const b = L.mesh(new THREE.IcosahedronGeometry(0.55 + Math.random() * 0.2, 1), leaf, x + (alongX ? t * len : (Math.random() - 0.5) * 0.4), h - 0.1, z + (alongX ? (Math.random() - 0.5) * 0.4 : t * len)); b.scale.y = 0.6; }
+  // a strip of low flowers along both long sides
+  if (!L.flowerGeo) {
+    const parts = [], st = new THREE.CylinderGeometry(0.008, 0.01, 0.22, 4); st.translate(0, 0.11, 0); parts.push(st.toNonIndexed());
+    for (let k = 0; k < 5; k++) { const pe = new THREE.SphereGeometry(0.045, 6, 4); pe.scale(1.4, 0.4, 0.9); pe.translate(0.045, 0.23, 0); pe.rotateY(k / 5 * Math.PI * 2); parts.push(pe.toNonIndexed()); }
+    const lv = new THREE.SphereGeometry(0.05, 6, 4); lv.scale(1.6, 0.3, 0.7); lv.translate(0.05, 0.1, 0); parts.push(lv.toNonIndexed());
+    parts.forEach(q => q.deleteAttribute('uv'));
+    L.flowerGeo = mergeGeometries(parts); L.flowerGeo.computeVertexNormals();
+    L.flowerMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8 });
+  }
+  { const per = Math.floor(len * 11), fm = new THREE.InstancedMesh(L.flowerGeo, L.flowerMat, per * 2), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), c = new THREE.Color();
+    const pal = ['#e8e2f0', '#d84a6a', '#f0c24a', '#9a6ad0', '#f4f0e6'];
+    for (let side = 0; side < 2; side++) for (let i = 0; i < per; i++) {
+      const t = (i + Math.random()) / per - 0.5, off = (side ? 1 : -1) * (0.72 + Math.random() * 0.4), sz = 0.6 + Math.random() * 0.5;
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6.3); sc.set(sz, sz, sz);
+      m4.compose(new THREE.Vector3(x + (alongX ? t * len : off), 0, z + (alongX ? off : t * len)), q, sc); fm.setMatrixAt(side * per + i, m4);
+      fm.setColorAt(side * per + i, c.set(pal[(Math.random() * pal.length) | 0]));
+    }
+    fm.receiveShadow = true; L.root.add(fm);
+    // a soft bed of low leaves under the flowers
+    const bedM = L.mats.bed || (L.mats.bed = M('#ffffff', { map: tex.grass(), color: '#3f5f2c', roughness: 0.95 }));
+    for (const sd of [-1, 1]) { const bg = new THREE.CapsuleGeometry(0.24, len - 0.6, 4, 10); bg.rotateZ(Math.PI / 2); bg.scale(1, 0.4, 1); if (!alongX) bg.rotateY(Math.PI / 2); const bed = new THREE.Mesh(bg, bedM); bed.position.set(x + (alongX ? 0 : sd * 0.92), 0.04, z + (alongX ? sd * 0.92 : 0)); bed.receiveShadow = true; L.root.add(bed); } }
   L.world.box(x, z, w, d, h);
 }
 function topiary(L, x, z, s = 1) {
