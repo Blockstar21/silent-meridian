@@ -31,6 +31,11 @@ function hand(mat, sleeveMat, curl = 1, device = false) {
   const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.041, 0.009, 8, 18), sleeveMat); cuff.position.z = -0.075; g.add(cuff);
   // knuckle ridge across the back of the glove
   const kn = new THREE.Mesh(new THREE.CapsuleGeometry(0.007, 0.05, 3, 8), mat); kn.rotation.z = Math.PI / 2; kn.position.set(0, 0.022, 0.035); g.add(kn);
+  // a wrist strap that closes the glove, with a pull tab, and a padded panel on the back of each finger
+  { const strapM = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.75 });
+    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.039, 0.0065, 6, 22), strapM); strap.position.z = -0.032; strap.scale.set(1.02, 1, 1.8); g.add(strap);
+    const tab = new THREE.Mesh(new THREE.CapsuleGeometry(0.006, 0.016, 3, 8), strapM); tab.rotation.set(Math.PI / 2, 0, 0.25); tab.scale.set(1.4, 1, 0.5); tab.position.set(-0.026, 0.03, -0.032); g.add(tab);
+    for (let i = 0; i < 4; i++) { const pad = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.012, 3, 8), strapM); pad.rotation.x = Math.PI / 2; pad.scale.set(1.1, 1, 0.55); pad.position.set(-0.03 + i * 0.02, 0.009, 0.06); g.add(pad); } }
   // a couple of soft folds in the sleeve
   for (const z of [-0.12, -0.17]) { const fold = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.004, 6, 18), sleeveMat); fold.position.z = z; fold.scale.set(1, 1.05, 1); g.add(fold); }
   if (device) { // the Meridian Cuff on the wrist: a slim band with a small lit screen
