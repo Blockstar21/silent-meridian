@@ -1015,7 +1015,19 @@ function buildQuarry(L, diff) {
     const scrubM = M('#7a7a4a', { roughness: 0.95 }), twig = M('#5a4632', { roughness: 0.9 });
     const sp = [];
     for (let i = 0; i < 46; i++) { const x = (Math.random() - 0.5) * 100, z = (Math.random() - 0.5) * 100; if (Math.hypot(x - 4, z - 4) < 7 || Math.abs(x - 26) < 7 && Math.abs(z - 14) < 6) continue; sp.push([x, z]); }
-    for (const [x, z] of sp) { const n = 3 + (Math.random() * 3 | 0); for (let k = 0; k < n; k++) { const r = 0.25 + Math.random() * 0.35; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), scrubM); b.position.set(x + (Math.random() - 0.5) * 0.8, r * 0.6, z + (Math.random() - 0.5) * 0.8); b.scale.y = 0.7; b.castShadow = true; L.root.add(b); } }
+    // dry desert bush: a spray of thin twigs from one root, small dusty leaf tufts at the tips; one shape, instanced
+    const parts = [], vc = (g, c, j = 0.15) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), cc = new THREE.Color(c); for (let i = 0; i < n; i++) { const v = 1 - j + Math.random() * j * 2; a[i * 3] = cc.r * v; a[i * 3 + 1] = cc.g * v; a[i * 3 + 2] = cc.b * v; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
+    for (let k = 0; k < 16; k++) {
+      const a = k / 16 * Math.PI * 2 + Math.random() * 0.3, tilt = 0.35 + Math.random() * 0.55, len = 0.5 + Math.random() * 0.45;
+      const dir = new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt));
+      const tw = new THREE.CylinderGeometry(0.008, 0.02, len, 5); tw.translate(0, len / 2, 0); tw.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); parts.push(vc(tw, '#5a4632'));
+      for (let t = 0; t < 3; t++) { const lf = new THREE.IcosahedronGeometry(0.07 + Math.random() * 0.06, 0); lf.scale(1.3, 0.75, 1.3); const pt = dir.clone().multiplyScalar(len * (0.55 + t * 0.22)); lf.translate(pt.x + (Math.random() - 0.5) * 0.08, pt.y, pt.z + (Math.random() - 0.5) * 0.08); parts.push(vc(lf, Math.random() < 0.3 ? '#9a8a5a' : '#6f7446', 0.2)); }
+    }
+    const bushGeo = mergeGeometries(parts); bushGeo.computeVertexNormals();
+    const bush = new THREE.InstancedMesh(bushGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }), sp.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    sp.forEach(([x, z], i) => { const sz = 0.7 + Math.random() * 0.7; q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6.3); sc.set(sz, sz * (0.75 + Math.random() * 0.4), sz); m4.compose(new THREE.Vector3(x, 0, z), q, sc); bush.setMatrixAt(i, m4); });
+    bush.castShadow = true; L.root.add(bush);
     const trackT = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, 64, 256); for (let y = 0; y < 256; y += 10) { g.fillStyle = 'rgba(70,45,25,0.35)'; g.fillRect(6, y, 20, 5); g.fillRect(38, y + 5, 20, 5); } const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; return t; })();
     const tm = new THREE.MeshBasicMaterial({ map: trackT, transparent: true, depthWrite: false });
     const track = (pts) => { const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0.03, p[1]))); const N = 60, pos = [], uv = [], idx = []; const len = cv.getLength(); for (let i = 0; i <= N; i++) { const t = i / N, p = cv.getPoint(t), d = cv.getTangent(t), nx = -d.z, nz = d.x; pos.push(p.x + nx * 1.4, 0.03, p.z + nz * 1.4, p.x - nx * 1.4, 0.03, p.z - nz * 1.4); uv.push(0, t * len / 3, 1, t * len / 3); if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); const m = new THREE.Mesh(g, tm); m.renderOrder = 1; L.root.add(m); };
