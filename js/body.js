@@ -303,6 +303,9 @@ export function buildHuman(styleName, seed, flashTex) {
     for (const [yy, rr] of [[0.03, 0.054], [0.0, 0.052]]) { const fo = M(new THREE.TorusGeometry(rr, 0.005, 5, 18, Math.PI * 0.9), suit, el, 0, yy, 0.004); fo.rotation.set(Math.PI / 2, 0, Math.PI * 0.05); }
     const wr = new THREE.Group(); wr.position.y = -0.255; el.add(wr);
     M(g.cuff, glove, wr, 0, 0.02, 0);
+    if (st.tie) { // a white shirt cuff showing past the jacket sleeve, with a small cufflink
+      const sc = M(new THREE.CylinderGeometry(0.041, 0.043, 0.03, 18, 1, true), mat('#ece8e0', { roughness: 0.6, side: THREE.DoubleSide }), wr, 0, 0.045, 0);
+      M(new THREE.SphereGeometry(0.006, 8, 6), mat('#c9a24a', { metalness: 0.9, roughness: 0.3 }), wr, side * 0.038, 0.045, 0.012); }
     M(g.palm, glove, wr, 0, -0.045, 0.004);
     { const kb = M(new THREE.CapsuleGeometry(0.008, 0.05, 3, 8), glove, wr, 0, -0.072, 0.016); kb.rotation.z = Math.PI / 2; kb.scale.set(1, 1, 0.8); // knuckle ridge
       const cuff = M(new THREE.CylinderGeometry(0.036, 0.04, 0.028, 16, 1, true), glove, wr, 0, -0.006, 0.0); cuff.material = glove; cuff.scale.set(1, 1, 0.75); }
