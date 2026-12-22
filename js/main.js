@@ -7,7 +7,7 @@ import { initAudio, sfxPlay, setVolumes, setMusic, setAmbience, updateAmbience }
 import { loadSave, writeSave, missionRec } from './save.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 67';
+const BUILD = 'Update 68';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;

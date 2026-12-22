@@ -23,6 +23,7 @@ function hand(mat, sleeveMat, curl = 1, device = false) {
     const b = new THREE.Group(); b.position.z = 0.032; b.rotation.x = 1.2 * curl; f.add(b);
     const bm = new THREE.Mesh(new THREE.CapsuleGeometry(0.0085, 0.022, 4, 8), mat); bm.rotation.x = Math.PI / 2; bm.position.z = 0.012; b.add(bm);
     f.rotation.x = 0.5 * curl;
+    if (i === 3) { g.userData.index = f; g.userData.indexX = f.rotation.x; g.userData.indexTip = b; g.userData.indexTipX = b.rotation.x; }
   }
   const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.03, 4, 8), mat); th.position.set(0.045, 0.01, 0.02); th.rotation.set(Math.PI / 2, 0, -0.7); g.add(th);
   const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.045, 0.05, 14), mat); wrist.rotation.x = Math.PI / 2; wrist.position.z = -0.05; g.add(wrist);
@@ -214,7 +215,7 @@ export class Player {
     if (!this.w.auto && !justPressed) return false;
     const s = this.ws;
     if (s.mag <= 0) { if (justPressed) { sfxPlay.click(); this.reload(); } return false; }
-    s.mag--; this.fireT = this.w.rate; this.kick = 1; this.slideT = 1; this.game.casing && this.game.casing(this.cur);
+    s.mag--; this.fireT = this.w.rate; this.kick = 1; this.trig = 1; this.slideT = 1; this.game.casing && this.game.casing(this.cur);
     this.cur === 'whisper' ? sfxPlay.whisper() : sfxPlay.smg();
     this.flash.visible = true; this.flash.rotation.z = Math.random() * 3; this.flash.scale.setScalar((this.cur === 'whisper' ? 0.55 : 1.15) * (0.8 + Math.random() * 0.45)); this.flashLight.intensity = this.cur === 'whisper' ? 0.6 : 3;
     setTimeout(() => { this.flash.visible = false; this.flashLight.intensity = 0; }, 45);
@@ -269,6 +270,9 @@ export class Player {
     this.swayY += (Math.max(-0.05, Math.min(0.05, inp.lookY * 1.6)) - this.swayY) * Math.min(1, dt * 10);
     this.slideT = Math.max(0, this.slideT - dt * 16);
     for (const sp of this.smoke) if (sp.visible) { const u = sp.userData; u.t -= dt; if (u.t <= 0) { sp.visible = false; continue; } sp.position.x += u.vx * dt; sp.position.y += u.vy * dt; sp.position.z += 0.02 * dt; sp.scale.setScalar(0.03 + (0.9 - u.t) * 0.12); sp.material.opacity = Math.min(1, u.t * 1.4) * 0.7; sp.material.rotation += dt * 0.6; }
+    // the trigger finger squeezes on each shot and eases forward again
+    this.trig = Math.max(0, (this.trig || 0) - dt * 12);
+    { const u = this.rHand.userData; if (u.index) { const sq = this.trig * 0.45 + (this.aimK > 0.5 ? 0.12 : 0); u.index.rotation.x = u.indexX - 0.35 + sq; u.indexTip.rotation.x = u.indexTipX - 0.5 + sq * 1.2; } }
     const mu = this.model.userData;
     if (mu.slide) mu.slide.position.z = -(this.cur === 'whisper' ? 0.032 : 0.05) * Math.min(1, this.slideT * 1.6) - (this.ws.mag === 0 && this.cur === 'whisper' && this.reloadT <= 0 ? 0.03 : 0);
     if (mu.mag) {
