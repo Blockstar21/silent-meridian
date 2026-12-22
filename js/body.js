@@ -265,6 +265,15 @@ export function buildHuman(styleName, seed, flashTex) {
     M(g.helmetRim, gunD, face, 0, 0.022, -0.006).rotation.x = Math.PI / 2;
     const n = M(g.nvg, gunD, face, 0, 0.1, 0.11); n.rotation.x = Math.PI / 2;
     const strap = M(new THREE.TorusGeometry(0.085, 0.006, 6, 24, Math.PI), gunD, face, 0, -0.035, -0.01); strap.rotation.set(0, Math.PI / 2, Math.PI);
+    // side rails, a counterweight pouch at the back, a patch panel on top, side straps meeting a chin cup
+    for (const sx of [-1, 1]) {
+      const rail = M(new THREE.TorusGeometry(0.128, 0.006, 5, 16, 1.0), gunD, face, 0, 0.045, -0.006); rail.rotation.set(Math.PI / 2, 0, sx > 0 ? -0.5 : Math.PI - 0.5); rail.scale.set(0.99, 1, 1.09);
+      for (const zz of [-0.03, 0.03]) M(new THREE.CylinderGeometry(0.004, 0.004, 0.006, 8), mat('#5a5f66', { metalness: 0.7, roughness: 0.35 }), face, sx * 0.126, 0.045, zz).rotation.z = Math.PI / 2;
+      const ys = M(new THREE.CapsuleGeometry(0.0045, 0.07, 3, 6), gunD, face, sx * 0.1, -0.02, 0.025); ys.rotation.set(0.5, 0, sx * 0.25);
+    }
+    const cw = M(new THREE.CapsuleGeometry(0.03, 0.05, 4, 10), vest, face, 0, 0.03, -0.128); cw.rotation.z = Math.PI / 2; cw.scale.set(0.7, 1, 0.5);
+    const patch = M(new THREE.SphereGeometry(0.05, 16, 8, 0, Math.PI * 2, 0, 0.5), mat(new THREE.Color(st.vest).multiplyScalar(0.8), { roughness: 0.95 }), face, 0, 0.026, -0.02); patch.scale.set(1.25, 1.2, 1.1);
+    const chin = M(new THREE.SphereGeometry(0.018, 10, 8), gunD, face, 0, -0.098, 0.07); chin.scale.set(1.4, 0.7, 0.9);
   } else if (st.head === 'cap') {
     M(g.capCrown, vest, face, 0, 0.03, -0.004);
     M(g.capBill, vest, face, 0, 0.052, 0.09).rotation.x = 0.12;
