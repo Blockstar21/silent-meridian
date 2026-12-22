@@ -174,6 +174,7 @@ export class Player {
     gh.add(this.rHand); this.rHand.position.set(0, -0.045, -0.06); this.rHand.rotation.set(-0.25, 0, 0);
     if (this.cur === 'kestrel') { gh.add(this.lHand); this.lHand.position.set(-0.01, -0.03, 0.2); this.lHand.rotation.set(-0.1, 0.3, 0.9); }
     else { gh.add(this.lHand); this.lHand.position.set(-0.03, -0.065, -0.04); this.lHand.rotation.set(-0.2, 0.5, 1.3); }
+    this.lBaseP = this.lHand.position.clone(); this.lBaseR = this.lHand.rotation.clone();
     this.flash.position.copy(m.userData.muzzle); this.flash.position.z += 0.04; gh.add(this.flash);
     this.gunHolder.traverse(o => { o.frustumCulled = false; o.renderOrder = 5; });
   }
@@ -268,6 +269,18 @@ export class Player {
       const off = pr <= 0 ? 0 : pr < 0.3 ? pr / 0.3 : pr < 0.45 ? 1 : pr < 0.75 ? 1 - (pr - 0.45) / 0.3 : 0;
       mu.mag.position.y = mu.magY - off * 0.22; mu.mag.visible = !(pr > 0.3 && pr < 0.45);
       if (this.cur === 'whisper' && pr > 0.8) mu.slide.position.z = -0.032 * Math.sin((pr - 0.8) / 0.2 * Math.PI);
+      // the support hand does the reload: it goes to the magazine, rides it down, drops below for a fresh one,
+      // pushes that one home, then goes back to its grip (pistol: also racks the slide at the end)
+      if (this.lBaseP) {
+        const lp = this.lHand.position, lr = this.lHand.rotation, mp = mu.mag.position, pist = this.cur === 'whisper';
+        const at = new THREE.Vector3(pist ? -0.006 : -0.012, mp.y - (pist ? 0.035 : 0.05), pist ? -0.09 : mp.z + 0.06);
+        let w = 0, low = 0;
+        if (pr > 0 && pr < 0.12) w = pr / 0.12; else if (pr >= 0.12 && pr < 0.3) w = 1; else if (pr >= 0.3 && pr < 0.45) { w = 1; low = Math.sin((pr - 0.3) / 0.15 * Math.PI); } else if (pr >= 0.45 && pr < 0.78) w = 1; else if (pr >= 0.78 && pr < 1) w = 1 - (pr - 0.78) / 0.22;
+        const rack = pist && pr > 0.8 ? Math.sin((pr - 0.8) / 0.2 * Math.PI) : 0;
+        lp.copy(this.lBaseP).lerp(at, w * (1 - rack)); lp.y -= low * 0.12; lp.x -= low * 0.04;
+        if (rack) lp.set(-0.012, 0.075, -0.06 - rack * 0.03);
+        lr.set(this.lBaseR.x - w * 0.4, this.lBaseR.y + w * 0.2, this.lBaseR.z - w * (pist ? 0.6 : 0.3) - rack * 0.4);
+      }
     }
     // viewmodel pose
     const a = this.aimK, rl = this.reloadT > 0 ? Math.sin(Math.min(1, (this.w.reload - this.reloadT) / this.w.reload) * Math.PI) : 0;
