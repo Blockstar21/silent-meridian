@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { sfxPlay } from './audio.js';
 import { flashTexture } from './guard.js';
+import { tex } from './tex.js';
 
 export const WEAPONS = {
   whisper: { name: 'Whisper 9 (silenced)', mag: 14, dmg: 34, rate: 0.26, auto: false, noise: 7, loud: 0, spread: 0.012, reload: 1.3, startRes: 42 },
@@ -12,7 +13,7 @@ function M(c, o = {}) { return new THREE.MeshStandardMaterial(Object.assign({ co
 const rb = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 4, r);
 
 // gloved hand with fingers, built from rounded parts
-function hand(mat, sleeveMat, curl = 1) {
+function hand(mat, sleeveMat, curl = 1, device = false) {
   const g = new THREE.Group();
   const palm = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), mat); palm.scale.set(1.1, 0.55, 1.25); g.add(palm);
   for (let i = 0; i < 4; i++) {
@@ -26,6 +27,16 @@ function hand(mat, sleeveMat, curl = 1) {
   const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.045, 0.05, 14), mat); wrist.rotation.x = Math.PI / 2; wrist.position.z = -0.05; g.add(wrist);
   const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.046, 0.15, 18), sleeveMat); sleeve.rotation.x = Math.PI / 2; sleeve.position.z = -0.145; g.add(sleeve);
   const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.041, 0.009, 8, 18), sleeveMat); cuff.position.z = -0.075; g.add(cuff);
+  // knuckle ridge across the back of the glove
+  const kn = new THREE.Mesh(new THREE.CapsuleGeometry(0.007, 0.05, 3, 8), mat); kn.rotation.z = Math.PI / 2; kn.position.set(0, 0.022, 0.035); g.add(kn);
+  // a couple of soft folds in the sleeve
+  for (const z of [-0.12, -0.17]) { const fold = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.004, 6, 18), sleeveMat); fold.position.z = z; fold.scale.set(1, 1.05, 1); g.add(fold); }
+  if (device) { // the Meridian Cuff on the wrist: a slim band with a small lit screen
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.043, 0.007, 8, 24), M('#1c2026', { metalness: 0.6, roughness: 0.35 })); band.position.z = -0.06; band.scale.set(1, 1, 1.6); g.add(band);
+    const face = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.008, 0.024, 3, 0.004), M('#14181d', { metalness: 0.5, roughness: 0.3 })); face.position.set(0, 0.046, -0.06); g.add(face);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.024, 0.018), new THREE.MeshBasicMaterial({ color: 0x38d1c4 })); scr.rotation.x = -Math.PI / 2; scr.position.set(0, 0.0505, -0.06); g.add(scr);
+    g.userData.cuffScreen = scr;
+  }
   return g;
 }
 
@@ -88,9 +99,9 @@ export class Player {
     this.fireT = 0; this.reloadT = 0; this.aimK = 0; this.aiming = false;
     this.bob = 0; this.kick = 0; this.stepT = 0; this.swapT = 0; this.slideT = 0; this.swayX = 0; this.swayY = 0; this.roll = 0; this.sprintK = 0; this.slideMove = 0; this.slideV = new THREE.Vector3(); this.dip = 0;
     this.view = new THREE.Group(); // viewmodel, child of camera
-    const glove = M('#2a2c2f', { roughness: 0.75 }), sleeve = M('#34465a', { roughness: 0.95 });
+    const glove = M('#2a2c2f', { roughness: 0.75 }), sleeve = M('#ffffff', { map: tex.fabric('#34465a', 'plsl'), roughness: 0.95 });
     this.models = { whisper: buildPistol(false), whisperGold: buildPistol(true), kestrel: buildSMG() };
-    this.rHand = hand(glove, sleeve, 1); this.lHand = hand(glove, sleeve, 0.8);
+    this.rHand = hand(glove, sleeve, 1); this.lHand = hand(glove, sleeve, 0.8, true);
     this.gunHolder = new THREE.Group(); this.view.add(this.gunHolder);
     this.flip = new THREE.Group(); this.flip.rotation.y = Math.PI; this.gunHolder.add(this.flip); // models are built facing +z
     this.flash = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.16), new THREE.MeshBasicMaterial({ map: flashTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
