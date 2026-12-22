@@ -346,12 +346,22 @@ export class Level {
     for (const d of list) { const m = new THREE.Mesh(g, this.mats.snowCap); m.scale.set(d[2], d[3] || 0.5, d[4] || d[2] * 0.45); m.position.set(d[0], -0.05, d[1]); m.rotation.y = d[5] || 0; m.receiveShadow = true; m.castShadow = false; this.root.add(m); }
   }
   fenceLine(x1, z1, x2, z2) {
-    const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(len / 3));
-    const postG = new THREE.CylinderGeometry(0.06, 0.07, 2.2, 8), railG = new THREE.CylinderGeometry(0.025, 0.025, len / n, 6);
-    for (let i = 0; i <= n; i++) { const t = i / n; this.mesh(postG, this.mats.metal, x1 + (x2 - x1) * t, 1.1, z1 + (z2 - z1) * t, 0, false); }
-    const ang = Math.atan2(x2 - x1, z2 - z1);
-    for (let i = 0; i < n; i++) for (const y of [0.4, 1.2, 2.0]) {
-      const t = (i + 0.5) / n; const r = new THREE.Mesh(railG, this.mats.metal); r.position.set(x1 + (x2 - x1) * t, y, z1 + (z2 - z1) * t); r.rotation.set(Math.PI / 2, 0, 0); r.rotation.y = ang; r.rotation.order = 'YXZ'; r.rotation.set(Math.PI / 2, ang, 0); this.add(r, false);
+    // chain-link panels between capped posts, a top rail, and two strands of wire on angled arms above
+    const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(len / 3)), seg = len / n, ang = Math.atan2(x2 - x1, z2 - z1);
+    if (!this.linkTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = 'rgba(170,176,184,1)'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 32); g.lineTo(32, 0); g.lineTo(64, 32); g.lineTo(32, 64); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(32, 0); g.lineTo(0, -32); g.moveTo(32, 64); g.lineTo(64, 96); g.stroke(); this.linkTex = new THREE.CanvasTexture(c); this.linkTex.wrapS = this.linkTex.wrapT = THREE.RepeatWrapping; this.linkTex.anisotropy = 4; }
+    const lt = this.linkTex.clone(); lt.needsUpdate = true; lt.repeat.set(seg / 0.12, 1.9 / 0.12);
+    const linkM = new THREE.MeshStandardMaterial({ map: lt, alphaMap: null, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, metalness: 0.6, roughness: 0.5, color: '#c8ccd2' });
+    const postG = new THREE.CylinderGeometry(0.05, 0.06, 2.2, 10), capG = new THREE.SphereGeometry(0.065, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), armG = new THREE.CylinderGeometry(0.02, 0.02, 0.42, 6);
+    const railG = new THREE.CylinderGeometry(0.03, 0.03, seg, 8), wireG = new THREE.CylinderGeometry(0.006, 0.006, seg, 4), panelG = new THREE.PlaneGeometry(seg, 1.9);
+    const out = { x: Math.cos(ang), z: -Math.sin(ang) }; // sideways, for the angled arms
+    for (let i = 0; i <= n; i++) { const t = i / n, px = x1 + (x2 - x1) * t, pz = z1 + (z2 - z1) * t;
+      this.mesh(postG, this.mats.metal, px, 1.1, pz, 0, false); this.mesh(capG, this.mats.dark, px, 2.2, pz, 0, false);
+      const arm = this.mesh(armG, this.mats.metal, px + out.x * 0.09, 2.36, pz + out.z * 0.09, 0, false); arm.rotation.set(0, 0, 0); arm.rotation.order = 'YXZ'; arm.rotation.set(0.0, ang, 0); arm.rotateX(0); arm.rotateZ(0); arm.lookAt(px + out.x * 0.5, 3.0, pz + out.z * 0.5); arm.rotateX(Math.PI / 2);
+      if (this.mission.snow) this.mesh(new THREE.SphereGeometry(0.07, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), this.mats.snowCap, px, 2.24, pz, 0, false).scale.y = 0.5; }
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, cx = x1 + (x2 - x1) * t, cz = z1 + (z2 - z1) * t;
+      const pnl = new THREE.Mesh(panelG, linkM); pnl.position.set(cx, 1.12, cz); pnl.rotation.y = ang + Math.PI / 2; this.root.add(pnl);
+      for (const [y, g, m, o] of [[2.17, railG, this.mats.metal, 0], [0.12, wireG, this.mats.metal, 0], [2.42, wireG, this.mats.dark, 0.13], [2.55, wireG, this.mats.dark, 0.22]]) { const r = new THREE.Mesh(g, m); r.rotation.order = 'YXZ'; r.rotation.set(Math.PI / 2, ang, 0); r.position.set(cx + out.x * o, y - (o ? 0.03 : 0), cz + out.z * o); this.root.add(r); }
+      if (this.mission.snow) { const sn = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, seg * 0.9, 3, 6), this.mats.snowCap); sn.rotation.order = 'YXZ'; sn.rotation.set(Math.PI / 2, ang, 0); sn.scale.set(1, 1, 0.6); sn.position.set(cx, 2.205, cz); this.root.add(sn); }
     }
     const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
     this.world.box(cx, cz, Math.abs(x2 - x1) + 0.2, Math.abs(z2 - z1) + 0.2, 2.2, 0, { see: false, ray: false });
