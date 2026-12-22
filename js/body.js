@@ -248,6 +248,10 @@ export function buildHuman(styleName, seed, flashTex) {
     const lid = M(g.lid, skin, face, s * 0.033, 0.0175, 0.0842); lid.rotation.x = -0.35; lids.push(lid);
     const br = M(g.brow, hairM, face, s * 0.037, 0.039, 0.094); br.rotation.set(0, s * 0.15, Math.PI / 2 + s * 0.12); br.userData.side = s; br.userData.y0 = 0.039; brows.push(br);
     const ear = M(g.ear, skin, face, s * 0.094, 0.0, -0.008); ear.rotation.y = s * 0.3;
+    // a curled rim along the top and back of the ear, a darker hollow inside and a soft lobe
+    { const rim = M(new THREE.TorusGeometry(0.017, 0.0042, 6, 16, Math.PI * 1.25), skin, ear, s * 0.004, 0.003, -0.001); rim.rotation.set(0, s > 0 ? Math.PI / 2 : -Math.PI / 2, -0.45); rim.scale.set(0.8, 1.35, 1);
+      const bowl = M(new THREE.SphereGeometry(0.009, 10, 8), mat(new THREE.Color(skinC).multiplyScalar(0.62), { roughness: 0.7 }), ear, s * 0.004, 0.0, 0.002); bowl.scale.set(0.35, 1.1, 0.8);
+      const lobe = M(new THREE.SphereGeometry(0.0065, 10, 8), skin, ear, s * 0.001, -0.022, 0.0); lobe.scale.set(0.6, 1, 0.9); }
   }
   if (st.head !== 'balaclava') M(g.lip, lipM, face, 0, -0.052, 0.088).rotation.x = -0.15;
   if (st.head === 'balaclava') {
