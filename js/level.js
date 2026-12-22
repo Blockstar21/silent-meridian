@@ -272,16 +272,27 @@ export class Level {
     const parts = [];
     const col = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), cc = new THREE.Color(c); for (let i = 0; i < n; i++) { const v = 0.85 + Math.random() * 0.25; a[i * 3] = cc.r * v; a[i * 3 + 1] = cc.g * v; a[i * 3 + 2] = cc.b * v; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
     const trunk = new THREE.CylinderGeometry(0.12, 0.2, 2, 12); trunk.translate(0, 1, 0); parts.push(col(trunk, '#4a3527'));
-    for (let i = 0; i < 4; i++) {
-      const r = 1.7 - i * 0.35, y = 1.4 + i * 1.15;
-      const c = new THREE.ConeGeometry(r, 1.9, 18, 3); const p = c.attributes.position;
-      for (let k = 0; k < p.count; k++) { if (p.getY(k) < 0.9) { p.setX(k, p.getX(k) * (0.85 + Math.random() * 0.3)); p.setZ(k, p.getZ(k) * (0.85 + Math.random() * 0.3)); p.setY(k, p.getY(k) - Math.random() * 0.15); } }
-      c.translate(0, y, 0); parts.push(col(c, '#24452f'));
-      if (this.mission.snow) { const s = new THREE.ConeGeometry(r * 0.72, 0.8, 18, 1); s.translate(0, y + 0.62, 0); parts.push(col(s, '#eef3f8')); }
+    // six drooping tiers; each skirt has a scalloped rim of branch tips that bends down at the ends, snow sits in the hollows
+    const tiers = 6, sd = Math.random() * 6;
+    for (let i = 0; i < tiers; i++) {
+      const f = i / (tiers - 1), r = 1.85 - f * 1.45, y = 1.25 + i * 0.86, hgt = 1.45 - f * 0.4, lobes = 9 - Math.floor(f * 3);
+      const c = new THREE.ConeGeometry(r, hgt, 36, 4, true); const p = c.attributes.position;
+      for (let k = 0; k < p.count; k++) {
+        const X = p.getX(k), Y = p.getY(k), Z = p.getZ(k), a = Math.atan2(Z, X), rim = (hgt / 2 - Y) / hgt; // 0 at the tip, 1 at the rim
+        const lobe = 0.82 + 0.18 * Math.abs(Math.sin(a * lobes / 2 + sd + i)) + (Math.random() - 0.5) * 0.06;
+        const k2 = 1 + (lobe - 1) * rim; p.setXYZ(k, X * k2, Y - rim * rim * 0.35 * (1.2 - lobe), Z * k2);
+      }
+      c.translate(0, y, 0); parts.push(col(c, i % 2 ? '#22422c' : '#264a31'));
+      const under = new THREE.ConeGeometry(r * 0.8, hgt * 0.5, 18, 1, true); under.translate(0, y - hgt * 0.3, 0); parts.push(col(under, '#16301f')); // shadowed inner boughs
+      if (this.mission.snow) {
+        const sn = new THREE.ConeGeometry(r * 0.78, hgt * 0.62, 36, 2, true); const q = sn.attributes.position;
+        for (let k = 0; k < q.count; k++) { const X = q.getX(k), Y = q.getY(k), Z = q.getZ(k), a = Math.atan2(Z, X), rim = (hgt * 0.31 - Y) / (hgt * 0.62); const lobe = 0.8 + 0.2 * Math.abs(Math.sin(a * lobes / 2 + sd + i)); q.setXYZ(k, X * (1 + (lobe - 1) * rim), Y, Z * (1 + (lobe - 1) * rim)); }
+        sn.translate(0, y + hgt * 0.2, 0); parts.push(col(sn, '#eef3f8'));
+      }
     }
     parts.forEach(g => { if (g.index) { const ng = g.toNonIndexed(); g.copy(ng); } });
     const geo = mergeGeometries(parts.map(g => g.index ? g.toNonIndexed() : g)); geo.computeVertexNormals();
-    const inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: false }), list.length);
+    const inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: false, side: THREE.DoubleSide }), list.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
     list.forEach((t, i) => { const s = t[2] || 1; q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6); sc.set(s, s * (0.9 + Math.random() * 0.25), s); m4.compose(new THREE.Vector3(t[0], 0, t[1]), q, sc); inst.setMatrixAt(i, m4); if (!t[3]) this.world.circle(t[0], t[1], 0.35 * s, 6 * s, 0, { see: true }); });
     inst.castShadow = true; inst.receiveShadow = true; this.root.add(inst);
