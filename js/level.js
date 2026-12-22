@@ -357,20 +357,26 @@ export class Level {
     this.world.box(cx, cz, Math.abs(x2 - x1) + 0.2, Math.abs(z2 - z1) + 0.2, 2.2, 0, { see: false, ray: false });
   }
   lamp(x, z, h = 5.5, light = true) {
-    this.mesh(new THREE.CylinderGeometry(0.08, 0.12, h, 10), this.mats.metal, x, h / 2, z, 0, true);
-    const arm = this.mesh(this.geo.rb(0.9, 0.12, 0.25, 0.05), this.mats.dark, x + 0.35, h, z, 0, false);
-    this.mesh(new THREE.SphereGeometry(0.16, 12, 8), M('#fff1c8', { emissive: '#ffcf7a', emissiveIntensity: 3 }), x + 0.7, h - 0.12, z, 0, false);
+    // tapered pole on a bolted base, a curved arm and a rounded lamp head with a glowing lens underneath
+    this.mesh(new THREE.CylinderGeometry(0.07, 0.13, h, 14), this.mats.metal, x, h / 2, z, 0, true);
+    this.mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.12, 16), this.mats.dark, x, 0.06, z, 0, false);
+    this.mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.3, 16), this.mats.metal, x, 0.27, z, 0, false);
+    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.78; this.mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.05, 8), this.mats.dark, x + Math.cos(a) * 0.19, 0.14, z + Math.sin(a) * 0.19, 0, false); }
+    this.mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.12, 12), this.mats.dark, x, h * 0.35, z, 0, false); // access hatch band
+    const arm = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(0, 0.12, 0), new THREE.Vector3(0.62, 0.08, 0)), 16, 0.045, 8), this.mats.metal); arm.position.set(x, h, z); this.add(arm, true, false);
+    const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.34, 6, 14), this.mats.dark); head.rotation.z = Math.PI / 2; head.scale.set(0.55, 1, 1); head.position.set(x + 0.8, h + 0.02, z); this.add(head, true, false);
+    const lens = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), M('#fff1c8', { emissive: '#ffcf7a', emissiveIntensity: this.mission.night ? 3 : 0.4 })); lens.scale.set(1.5, 0.6, 1); lens.position.set(x + 0.8, h - 0.02, z); this.add(lens, false, false);
     this.world.circle(x, z, 0.15, h, 0, { see: false });
     if (light && this.mission.night) {
-      (this.lampSpots || (this.lampSpots = [])).push(new THREE.Vector3(x + 0.7, h - 0.4, z));
+      (this.lampSpots || (this.lampSpots = [])).push(new THREE.Vector3(x + 0.8, h - 0.4, z));
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.glow('rgba(255,205,130,1)', 'lamp'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85 }));
-      halo.position.set(x + 0.7, h - 0.15, z); halo.scale.setScalar(2.6); this.root.add(halo);
+      halo.position.set(x + 0.8, h - 0.12, z); halo.scale.setScalar(2.6); this.root.add(halo);
       const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, h - 0.3, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0.045, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-      cone.position.set(x + 0.7, (h - 0.3) / 2, z); this.root.add(cone);
+      cone.position.set(x + 0.8, (h - 0.3) / 2, z); this.root.add(cone);
       this.world.lamps.push({ x, z, r: 8 });
       // light pool
       const pool = new THREE.Mesh(new THREE.CircleGeometry(4.5, 24), new THREE.MeshBasicMaterial({ color: 0xffb860, transparent: true, opacity: 0.08, depthWrite: false }));
-      pool.rotation.x = -Math.PI / 2; pool.position.set(x + 0.7, 0.02, z); this.root.add(pool);
+      pool.rotation.x = -Math.PI / 2; pool.position.set(x + 0.8, 0.02, z); this.root.add(pool);
     }
   }
   // --- gameplay objects
