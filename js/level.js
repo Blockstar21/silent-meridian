@@ -1294,6 +1294,13 @@ function buildGardens(L, diff) {
     L.mesh(col, stone, 0, 0.5, 0);
     const jet = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xdfe8ff, size: 0.07, transparent: true, opacity: 0.7, depthWrite: false })); const jn = 220, jp = new Float32Array(jn * 3), jv = []; for (let i = 0; i < jn; i++) { jv.push([Math.random() * 1.2, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6]); } jet.geometry.setAttribute('position', new THREE.BufferAttribute(jp, 3)); L.root.add(jet);
     L.anim.push(() => { const t = performance.now() * 0.001; for (let i = 0; i < jn; i++) { const k = (t * 0.6 + jv[i][0]) % 1.2; const a = i * 2.4; const r = k * 1.6; jp[i * 3] = Math.cos(a) * r; jp[i * 3 + 1] = 3.6 + k * 1.8 - k * k * 2.6; jp[i * 3 + 2] = Math.sin(a) * r; } jet.geometry.attributes.position.needsUpdate = true; });
+    // rings spreading on the basin where the falling water lands, and a little mist where it splashes
+    { const rm = new THREE.MeshBasicMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }); const rings = [];
+      for (let i = 0; i < 10; i++) { const rg = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 28), rm.clone()); rg.rotation.x = -Math.PI / 2; const a = i / 10 * Math.PI * 2 + Math.random() * 0.4, d = 1.4 + Math.random() * 1.3; rg.position.set(Math.cos(a) * d, 0.625, Math.sin(a) * d); rg.userData.ph = Math.random(); L.root.add(rg); rings.push(rg); }
+      const mist = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xeef4ff, size: 0.22, transparent: true, opacity: 0.22, depthWrite: false, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })() })); const mn = 60, mp = new Float32Array(mn * 3); mist.geometry.setAttribute('position', new THREE.BufferAttribute(mp, 3)); L.root.add(mist);
+      L.anim.push(() => { const t = performance.now() * 0.001;
+        for (const rg of rings) { const k = (t * 0.7 + rg.userData.ph) % 1; rg.scale.setScalar(0.08 + k * 0.5); rg.material.opacity = 0.45 * (1 - k); }
+        for (let i = 0; i < mn; i++) { const a = i * 2.39 + t * 0.2, k = (t * 0.5 + i * 0.13) % 1, d = 1.6 + (i % 5) * 0.2; mp[i * 3] = Math.cos(a) * d; mp[i * 3 + 1] = 0.68 + k * 0.5; mp[i * 3 + 2] = Math.sin(a) * d; } mist.geometry.attributes.position.needsUpdate = true; }); }
     L.world.circle(0, 0, 4.4, 0.8);
     const pl = new THREE.PointLight(0x9ac0ff, 8, 9, 2); pl.position.set(0, 1.2, 0); L.root.add(pl);
   }
