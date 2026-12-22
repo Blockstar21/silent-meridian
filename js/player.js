@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sfxPlay } from './audio.js';
 import { flashTexture } from './guard.js';
 import { tex } from './tex.js';
@@ -70,20 +71,66 @@ function buildPistol(gold) {
   g.userData.slide = slide; g.userData.mag = mag; g.userData.magY = mag.position.y;
   return g;
 }
+// side profile in (z, y), pushed out sideways with soft bevelled edges, so no part reads as a box
+function prof(pts, depth, bevel, curves) {
+  const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) { const p = pts[i]; if (p.length === 4) s.quadraticCurveTo(p[0], p[1], p[2], p[3]); else s.lineTo(p[0], p[1]); }
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: depth - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: curves || 10 });
+  geo.rotateY(-Math.PI / 2); geo.translate(depth / 2 - bevel, 0, 0); geo.computeVertexNormals(); return geo;
+}
 function buildSMG() {
   const g = new THREE.Group();
   const m = M('#25292e', { metalness: 0.6, roughness: 0.45, roughnessMap: WEAR, bumpMap: WEAR, bumpScale: 0.0004 }), d = M('#16181b', { roughness: 0.8, bumpMap: STIP, bumpScale: 0.001 });
-  const body = new THREE.Mesh(rb(0.05, 0.07, 0.3, 0.015), m); body.position.set(0, 0.03, 0); g.add(body);
-  const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.16, 16), d); shroud.rotation.x = Math.PI / 2; shroud.position.set(0, 0.035, 0.22); g.add(shroud);
-  for (let i = 0; i < 5; i++) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.0235, 0.004, 6, 14), m); h.position.set(0, 0.035, 0.16 + i * 0.03); g.add(h); }
-  const mag = new THREE.Mesh(rb(0.03, 0.15, 0.045, 0.01), d); mag.position.set(0, -0.07, 0.06); mag.rotation.x = 0.15; g.add(mag);
-  const bolt = new THREE.Group(); g.add(bolt); const bh = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), m); bh.position.set(0.03, 0.045, 0.02); bolt.add(bh);
+  const dark = M('#0a0b0c', { roughness: 0.9 }), steel = M('#4a5058', { metalness: 0.85, roughness: 0.3 });
+  // receiver: a sloped nose, a raised top and a scooped magazine well
+  const body = new THREE.Mesh(prof([[-0.13, 0.004], [-0.156, 0.03, -0.134, 0.064], [0.118, 0.064], [0.148, 0.052], [0.148, 0.016], [0.12, 0.006], [0.085, 0.004], [0.06, -0.004, 0.035, 0.004], [-0.02, -0.004], [-0.13, 0.004]], 0.052, 0.012, 12), m); g.add(body);
+  // ejection port on the right, charging handle and its slot on the left, fire selector above the grip
+  const port = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.035, 4, 8), dark); port.rotation.x = Math.PI / 2; port.scale.set(1, 1, 0.35); port.position.set(0.0255, 0.045, 0.03); g.add(port);
+  const slot = new THREE.Mesh(new THREE.CapsuleGeometry(0.0028, 0.09, 4, 6), dark); slot.rotation.x = Math.PI / 2; slot.position.set(-0.0255, 0.05, 0.06); g.add(slot);
+  const bolt = new THREE.Group(); g.add(bolt);
+  const ch = new THREE.Mesh(new THREE.CapsuleGeometry(0.0045, 0.012, 4, 8), steel); ch.rotation.z = Math.PI / 2; ch.position.set(-0.034, 0.05, 0.1); bolt.add(ch);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 10, 8), d); knob.position.set(-0.044, 0.05, 0.1); bolt.add(knob);
+  const sel = new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.016, 3, 6), steel); sel.rotation.x = 0.5; sel.position.set(-0.027, 0.02, -0.07); g.add(sel);
+  const selHub = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.004, 12), steel); selHub.rotation.z = Math.PI / 2; selHub.position.set(-0.026, 0.014, -0.075); g.add(selHub);
+  for (const z of [-0.11, 0.1]) for (const sx of [-1, 1]) { const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, 0.002, 10), steel); pin.rotation.z = Math.PI / 2; pin.position.set(sx * 0.0255, 0.012, z); g.add(pin); }
+  // barrel shroud with cooling cuts, a front sight post and a slotted muzzle cap
+  const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.024, 0.15, 20), d); shroud.rotation.x = Math.PI / 2; shroud.position.set(0, 0.035, 0.22); g.add(shroud);
+  for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) { const cut = new THREE.Mesh(new THREE.CapsuleGeometry(0.0035, 0.018, 3, 6), dark); cut.rotation.x = Math.PI / 2; cut.position.set(sx * 0.0215, 0.035, 0.175 + i * 0.03); g.add(cut); }
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.017, 0.03, 18), steel); cap.rotation.x = Math.PI / 2; cap.position.set(0, 0.035, 0.31); g.add(cap);
+  for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.CapsuleGeometry(0.0022, 0.012, 3, 6), dark); s.rotation.x = Math.PI / 2; const a = i / 3 * Math.PI * 2 + 0.5; s.position.set(Math.cos(a) * 0.0165, 0.035 + Math.sin(a) * 0.0165, 0.31); g.add(s); }
+  const bore = new THREE.Mesh(new THREE.CircleGeometry(0.007, 14), dark); bore.position.set(0, 0.035, 0.3255); g.add(bore);
+  const post = new THREE.Mesh(prof([[0.255, 0.056], [0.27, 0.056], [0.268, 0.068], [0.258, 0.068], [0.255, 0.056]], 0.006, 0.0015), m); g.add(post);
+  // curved magazine with ribs and a base pad
+  const mag = new THREE.Group(); g.add(mag);
+  mag.add(new THREE.Mesh(prof([[0.038, 0.004], [0.082, 0.004], [0.09, -0.09, 0.118, -0.158], [0.072, -0.168], [0.05, -0.09, 0.038, 0.004]], 0.026, 0.003, 14), d));
+  for (let i = 0; i < 4; i++) { const t = (i + 1) / 5, rib = new THREE.Mesh(new THREE.CapsuleGeometry(0.002, 0.03, 3, 6), m); rib.rotation.x = 0.25 + t * 0.5; rib.position.set(0.0135, -0.03 - t * 0.11, 0.06 + t * t * 0.045); mag.add(rib); const r2 = rib.clone(); r2.position.x = -0.0135; mag.add(r2); }
+  const pad = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.04, 4, 8), m); pad.rotation.set(Math.PI / 2 - 0.55, 0, 0); pad.scale.set(1.7, 1, 1); pad.position.set(0, -0.163, 0.096); mag.add(pad);
   g.userData.slide = bolt; g.userData.mag = mag; g.userData.magY = mag.position.y;
-  const grip = new THREE.Mesh(rb(0.032, 0.1, 0.045, 0.012), d); grip.position.set(0, -0.045, -0.07); grip.rotation.x = -0.3; g.add(grip);
-  const stock = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.007, 6, 16, Math.PI), m); stock.position.set(0, 0.02, -0.2); stock.rotation.set(0, Math.PI / 2, Math.PI / 2); g.add(stock);
-  const rail = new THREE.Mesh(rb(0.03, 0.015, 0.2, 0.004), d); rail.position.set(0, 0.072, 0.0); g.add(rail);
-  const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.04, 14), d); dot.rotation.x = Math.PI / 2; dot.position.set(0, 0.095, -0.01); g.add(dot);
-  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.012, 14), M('#ff3a3a', { emissive: '#ff2a2a', emissiveIntensity: 1 })); lens.position.set(0, 0.095, -0.031); lens.rotation.y = Math.PI; g.add(lens);
+  // grip with finger grooves, trigger guard and trigger
+  const grip = new THREE.Mesh(prof([[-0.088, 0.002], [-0.048, 0.002], [-0.06, -0.04, -0.07, -0.11], [-0.075, -0.118], [-0.112, -0.112], [-0.11, -0.06, -0.088, 0.002]], 0.033, 0.006), d); g.add(grip);
+  for (let i = 0; i < 3; i++) { const fg = new THREE.Mesh(new THREE.CapsuleGeometry(0.0035, 0.024, 3, 6), M('#202327', { roughness: 0.7 })); fg.rotation.z = Math.PI / 2; fg.position.set(0, -0.03 - i * 0.025, -0.054 - i * 0.006); g.add(fg); }
+  const tg = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.0035, 6, 16, Math.PI), m); tg.rotation.set(0, Math.PI / 2, Math.PI); tg.position.set(0, 0.0, -0.022); g.add(tg);
+  const trig = new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.012, 2, 6), steel); trig.position.set(0, -0.004, -0.026); trig.rotation.x = 0.35; g.add(trig);
+  // wire stock, folded along the left side: two rods from the rear hinge, a cross brace and a rubber butt pad
+  for (const y of [0.047, 0.012]) { const rod = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.026, y, -0.15), new THREE.Vector3(-0.036, y, -0.12), new THREE.Vector3(-0.037, y, 0.02), new THREE.Vector3(-0.036, y, 0.07)]), 16, 0.0035, 8), steel); g.add(rod); }
+  const brace = new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.03, 3, 8), steel); brace.position.set(-0.037, 0.03, -0.04); g.add(brace);
+  const butt = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.035, 4, 10), M('#121315', { roughness: 0.95, bumpMap: STIP, bumpScale: 0.0015 })); butt.scale.set(0.8, 1, 1.4); butt.position.set(-0.037, 0.03, 0.078); g.add(butt);
+  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.05, 14), steel); hinge.position.set(-0.027, 0.03, -0.148); g.add(hinge);
+  // sling loop at the front
+  const loop = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.0022, 6, 14), steel); loop.rotation.y = Math.PI / 2; loop.position.set(-0.027, 0.01, 0.13); g.add(loop);
+  // top rail with ridges, and an open reflex sight with tinted glass and a red dot
+  const railGeos = [prof([[-0.11, 0.066], [0.1, 0.066], [0.1, 0.074], [-0.11, 0.074], [-0.11, 0.066]], 0.026, 0.002)];
+  for (let i = 0; i < 16; i++) { const r = new THREE.CapsuleGeometry(0.0022, 0.02, 2, 6); r.rotateZ(Math.PI / 2); r.translate(0, 0.0765, -0.105 + i * 0.0135); railGeos.push(r); }
+  g.add(new THREE.Mesh(mergeGeometries(railGeos.map(q => q.index ? q.toNonIndexed() : q)), d));
+  const ap = new THREE.Mesh(new THREE.TorusGeometry(0.006, 0.0025, 6, 14), m); ap.position.set(0, 0.086, -0.1); g.add(ap);
+  const apB = new THREE.Mesh(new THREE.CapsuleGeometry(0.004, 0.01, 3, 6), m); apB.position.set(0, 0.079, -0.1); g.add(apB);
+  const base = new THREE.Mesh(prof([[-0.04, 0.078], [0.02, 0.078], [0.012, 0.086], [-0.032, 0.086], [-0.04, 0.078]], 0.03, 0.003), m); g.add(base);
+  const hood = new THREE.Mesh(new THREE.TorusGeometry(0.0165, 0.0045, 8, 24), m); hood.position.set(0, 0.098, -0.022); hood.scale.set(1.1, 1, 1); g.add(hood);
+  const hood2 = hood.clone(); hood2.position.z = 0.0; g.add(hood2);
+  for (const sx of [-1, 1]) { const strut = new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.016, 3, 6), m); strut.rotation.x = Math.PI / 2; strut.position.set(sx * 0.018, 0.096, -0.011); g.add(strut); }
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.0158, 20), new THREE.MeshStandardMaterial({ color: '#6fb6c4', metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.22, depthWrite: false })); glass.position.set(0, 0.098, -0.002); glass.rotation.y = Math.PI; g.add(glass);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.0022, 12), M('#ff3a3a', { emissive: '#ff2a2a', emissiveIntensity: 2 })); lens.position.set(0, 0.095, -0.031); lens.rotation.y = Math.PI; g.add(lens);
   g.userData.muzzle = new THREE.Vector3(0, 0.035, 0.31);
   return g;
 }
@@ -106,6 +153,7 @@ export class Player {
     this.flip = new THREE.Group(); this.flip.rotation.y = Math.PI; this.gunHolder.add(this.flip); // models are built facing +z
     this.flash = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.16), new THREE.MeshBasicMaterial({ map: flashTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.flash.visible = false;
+    { const side = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.08), this.flash.material); side.rotation.y = Math.PI / 2; side.position.z = 0.05; this.flash.add(side); const s2 = side.clone(); s2.rotation.set(Math.PI / 2, Math.PI / 2, 0); this.flash.add(s2); } // seen from the side the flash has length, not just a disc
     this.flashLight = new THREE.PointLight(0xffc070, 0, 6, 2);
     this.view.add(this.flashLight);
     this.view.traverse(o => { o.frustumCulled = false; });
@@ -159,7 +207,7 @@ export class Player {
     if (s.mag <= 0) { if (justPressed) { sfxPlay.click(); this.reload(); } return false; }
     s.mag--; this.fireT = this.w.rate; this.kick = 1; this.slideT = 1; this.game.casing && this.game.casing(this.cur);
     this.cur === 'whisper' ? sfxPlay.whisper() : sfxPlay.smg();
-    this.flash.visible = true; this.flash.rotation.z = Math.random() * 3; this.flashLight.intensity = this.cur === 'whisper' ? 0.6 : 3;
+    this.flash.visible = true; this.flash.rotation.z = Math.random() * 3; this.flash.scale.setScalar((this.cur === 'whisper' ? 0.55 : 1.15) * (0.8 + Math.random() * 0.45)); this.flashLight.intensity = this.cur === 'whisper' ? 0.6 : 3;
     setTimeout(() => { this.flash.visible = false; this.flashLight.intensity = 0; }, 45);
     if (s.mag === 0 && (s.res > 0 || this.game.mods.infiniteAmmo)) setTimeout(() => this.reload(), 220);
     return true;
