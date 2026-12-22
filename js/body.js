@@ -289,6 +289,14 @@ export function buildHuman(styleName, seed, flashTex) {
     const el = new THREE.Group(); el.position.y = -0.29; sh.add(el);
     M(g.elbow, suit, el);
     M(g.fore, suit, el);
+    if (!st.noVest) { // elbow pad on a strap
+      const ep = M(new THREE.SphereGeometry(0.05, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), vest, el, 0, 0.005, -0.03); ep.rotation.x = -Math.PI / 2; ep.scale.set(1, 1, 0.45);
+      const es = M(new THREE.TorusGeometry(0.052, 0.006, 5, 20), gunD, el, 0, -0.035, 0); es.rotation.x = Math.PI / 2; }
+    if (styleName.startsWith('desert') && !st.tie) { // sleeves rolled to the forearm, with bare skin below
+      const roll = M(new THREE.TorusGeometry(0.047, 0.014, 8, 22), suit, el, 0, -0.12, 0); roll.rotation.x = Math.PI / 2;
+      const roll2 = M(new THREE.TorusGeometry(0.045, 0.011, 8, 22), suit, el, 0, -0.1, 0); roll2.rotation.x = Math.PI / 2; }
+    // two soft folds where the sleeve bunches at the inside of the elbow
+    for (const [yy, rr] of [[0.03, 0.054], [0.0, 0.052]]) { const fo = M(new THREE.TorusGeometry(rr, 0.005, 5, 18, Math.PI * 0.9), suit, el, 0, yy, 0.004); fo.rotation.set(Math.PI / 2, 0, Math.PI * 0.05); }
     const wr = new THREE.Group(); wr.position.y = -0.255; el.add(wr);
     M(g.cuff, glove, wr, 0, 0.02, 0);
     M(g.palm, glove, wr, 0, -0.045, 0.004);
