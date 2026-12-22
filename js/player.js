@@ -158,6 +158,10 @@ export class Player {
     this.flash.visible = false;
     { const side = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.08), this.flash.material); side.rotation.y = Math.PI / 2; side.position.z = 0.05; this.flash.add(side); const s2 = side.clone(); s2.rotation.set(Math.PI / 2, Math.PI / 2, 0); this.flash.add(s2); } // seen from the side the flash has length, not just a disc
     this.flashLight = new THREE.PointLight(0xffc070, 0, 6, 2);
+    // a few soft wisps of smoke that curl up from the muzzle after shots and fade
+    { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const gr = x.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(170,172,178,0.7)'); gr.addColorStop(1, 'rgba(170,172,178,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+      const st = new THREE.CanvasTexture(c); this.smoke = []; this.smokeI = 0;
+      for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; sp.renderOrder = 6; sp.userData = { t: 0, vx: 0, vy: 0 }; this.smoke.push(sp); } }
     this.view.add(this.flashLight);
     this.view.traverse(o => { o.frustumCulled = false; });
     this.setModel();
@@ -176,6 +180,7 @@ export class Player {
     else { gh.add(this.lHand); this.lHand.position.set(-0.03, -0.065, -0.04); this.lHand.rotation.set(-0.2, 0.5, 1.3); }
     this.lBaseP = this.lHand.position.clone(); this.lBaseR = this.lHand.rotation.clone();
     this.flash.position.copy(m.userData.muzzle); this.flash.position.z += 0.04; gh.add(this.flash);
+    this.muzzle = m.userData.muzzle; for (const sp of this.smoke) gh.add(sp);
     this.gunHolder.traverse(o => { o.frustumCulled = false; o.renderOrder = 5; });
   }
   startSlide() { // sprint, then crouch: drop into a short slide
@@ -213,6 +218,7 @@ export class Player {
     this.cur === 'whisper' ? sfxPlay.whisper() : sfxPlay.smg();
     this.flash.visible = true; this.flash.rotation.z = Math.random() * 3; this.flash.scale.setScalar((this.cur === 'whisper' ? 0.55 : 1.15) * (0.8 + Math.random() * 0.45)); this.flashLight.intensity = this.cur === 'whisper' ? 0.6 : 3;
     setTimeout(() => { this.flash.visible = false; this.flashLight.intensity = 0; }, 45);
+    if (Math.random() < (this.cur === 'whisper' ? 0.9 : 0.45)) { const sp = this.smoke[this.smokeI++ % this.smoke.length]; sp.visible = true; sp.position.copy(this.muzzle); sp.position.z += 0.03; sp.userData.t = 0.9; sp.userData.vx = (Math.random() - 0.5) * 0.03; sp.userData.vy = 0.05 + Math.random() * 0.04; sp.scale.setScalar(0.03); }
     if (s.mag === 0 && (s.res > 0 || this.game.mods.infiniteAmmo)) setTimeout(() => this.reload(), 220);
     return true;
   }
@@ -262,6 +268,7 @@ export class Player {
     this.swayX += (Math.max(-0.05, Math.min(0.05, inp.lookX * 1.6)) - this.swayX) * Math.min(1, dt * 10);
     this.swayY += (Math.max(-0.05, Math.min(0.05, inp.lookY * 1.6)) - this.swayY) * Math.min(1, dt * 10);
     this.slideT = Math.max(0, this.slideT - dt * 16);
+    for (const sp of this.smoke) if (sp.visible) { const u = sp.userData; u.t -= dt; if (u.t <= 0) { sp.visible = false; continue; } sp.position.x += u.vx * dt; sp.position.y += u.vy * dt; sp.position.z += 0.02 * dt; sp.scale.setScalar(0.03 + (0.9 - u.t) * 0.12); sp.material.opacity = Math.min(1, u.t * 1.4) * 0.7; sp.material.rotation += dt * 0.6; }
     const mu = this.model.userData;
     if (mu.slide) mu.slide.position.z = -(this.cur === 'whisper' ? 0.032 : 0.05) * Math.min(1, this.slideT * 1.6) - (this.ws.mag === 0 && this.cur === 'whisper' && this.reloadT <= 0 ? 0.03 : 0);
     if (mu.mag) {
