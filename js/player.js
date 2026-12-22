@@ -44,6 +44,14 @@ function hand(mat, sleeveMat, curl = 1, device = false) {
 // a worn finish: scuffs catch the light on the slide, the grip has a stippled texture
 const WEAR = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#9a9a9a'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 260; i++) { x.strokeStyle = `rgba(${Math.random() < 0.5 ? '40,40,40' : '210,210,210'},${0.15 + Math.random() * 0.3})`; x.lineWidth = Math.random() * 1.2; x.beginPath(); const a = Math.random() * 128, b = Math.random() * 128; x.moveTo(a, b); x.lineTo(a + (Math.random() - 0.5) * 18, b + (Math.random() - 0.5) * 4); x.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
 const STIP = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 2600; i++) { const v = Math.random() < 0.5 ? 40 : 200; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(Math.random() * 128, Math.random() * 128, 1.6, 1.6); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 3); return t; })();
+// side profile in (z, y), pushed out sideways with soft bevelled edges, so no part reads as a box
+function prof(pts, depth, bevel, curves) {
+  const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) { const p = pts[i]; if (p.length === 4) s.quadraticCurveTo(p[0], p[1], p[2], p[3]); else s.lineTo(p[0], p[1]); }
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: depth - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: curves || 10 });
+  geo.rotateY(-Math.PI / 2); geo.translate(depth / 2 - bevel, 0, 0); geo.computeVertexNormals(); return geo;
+}
 function buildPistol(gold) {
   const wear = WEAR, stip = STIP;
   const g = new THREE.Group();
@@ -51,16 +59,19 @@ function buildPistol(gold) {
   const frameM = M('#1b1d20', { roughness: 0.55 });
   const gripM = M('#1a1c1f', { roughness: 0.85, bumpMap: stip, bumpScale: 0.0012 });
   const slide = new THREE.Group(); g.add(slide); // moves back on every shot
-  const sl = new THREE.Mesh(rb(0.034, 0.036, 0.19, 0.008), slideM); sl.position.set(0, 0.035, 0.0); slide.add(sl);
+  const sl = new THREE.Mesh(prof([[-0.095, 0.018], [0.093, 0.018], [0.096, 0.024], [0.096, 0.044], [0.086, 0.053], [-0.084, 0.053], [-0.097, 0.044, -0.095, 0.03], [-0.095, 0.018]], 0.034, 0.0065, 10), slideM); slide.add(sl);
+  const crown = new THREE.Mesh(new THREE.TorusGeometry(0.006, 0.0018, 6, 14), M('#0b0c0e')); crown.position.set(0, 0.036, 0.097); slide.add(crown);
   for (let i = 0; i < 6; i++) { const sr = new THREE.Mesh(new THREE.CapsuleGeometry(0.0015, 0.02, 2, 4), frameM); sr.position.set(0.0175, 0.036, -0.075 + i * 0.007); slide.add(sr); const sr2 = sr.clone(); sr2.position.x = -0.0175; slide.add(sr2); }
   const port = new THREE.Mesh(rb(0.002, 0.012, 0.03, 0.001), M('#0b0c0e')); port.position.set(0.0172, 0.044, 0.02); slide.add(port);
   const sight = new THREE.Mesh(rb(0.008, 0.01, 0.008, 0.003), M('#e8b04a', { emissive: '#e8b04a', emissiveIntensity: 0.6 })); sight.position.set(0, 0.058, 0.08); slide.add(sight);
   const rs = new THREE.Mesh(rb(0.026, 0.01, 0.01, 0.003), frameM); rs.position.set(0, 0.057, -0.085); slide.add(rs);
   for (const sx of [-1, 1]) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 6, 6), M('#e8e8e8', { emissive: '#9fffd8', emissiveIntensity: 1.4 })); d.position.set(sx * 0.008, 0.0625, -0.0905); slide.add(d); }
-  const frame = new THREE.Mesh(rb(0.03, 0.03, 0.16, 0.007), frameM); frame.position.set(0, 0.008, 0.01); g.add(frame);
-  const grip = new THREE.Mesh(rb(0.03, 0.11, 0.045, 0.01), gripM); grip.position.set(0, -0.045, -0.055); grip.rotation.x = -0.25; g.add(grip);
-  for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.0016, 0.022, 2, 4), M('#2a2d31')); t.rotation.z = Math.PI / 2; t.position.set(0, -0.025 - i * 0.016, -0.032 - i * 0.004); g.add(t); }
-  const mag = new THREE.Mesh(rb(0.026, 0.014, 0.04, 0.005), M('#3a3e44', { metalness: 0.5, roughness: 0.4 })); mag.position.set(0, -0.103, -0.07); mag.rotation.x = -0.25; g.add(mag);
+  const frame = new THREE.Mesh(prof([[-0.07, -0.006], [0.02, -0.006], [0.03, -0.012], [0.09, -0.008], [0.092, 0.019], [-0.072, 0.019], [-0.07, -0.006]], 0.031, 0.006, 8), frameM); g.add(frame);
+  for (let i = 0; i < 3; i++) { const rr = new THREE.Mesh(new THREE.CapsuleGeometry(0.0018, 0.022, 2, 6), M('#0f1012')); rr.rotation.z = Math.PI / 2; rr.position.set(0, -0.012, 0.045 + i * 0.013); g.add(rr); } // accessory rail slots under the dust cover
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.033, 10), M('#555a60', { metalness: 0.8, roughness: 0.3 })); pin.rotation.z = Math.PI / 2; pin.position.set(0, 0.008, 0.012); g.add(pin);
+  const grip = new THREE.Mesh(prof([[-0.032, 0.0], [-0.09, 0.0], [-0.104, 0.012, -0.096, 0.004], [-0.088, -0.006], [-0.098, -0.06, -0.106, -0.1], [-0.07, -0.106], [-0.06, -0.06, -0.034, -0.012], [-0.032, 0.0]], 0.031, 0.007, 10), gripM); g.add(grip); // beavertail at the back, curved backstrap, slight swell in the front
+  for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.0016, 0.022, 2, 4), M('#2a2d31')); t.rotation.z = Math.PI / 2; t.position.set(0, -0.022 - i * 0.016, -0.042 - i * 0.005); g.add(t); }
+  const mag = new THREE.Mesh(new THREE.CapsuleGeometry(0.0075, 0.03, 4, 10), M('#3a3e44', { metalness: 0.5, roughness: 0.4 })); mag.rotation.set(Math.PI / 2 - 0.2, 0, 0); mag.scale.set(2, 1, 1); mag.position.set(0, -0.108, -0.088); g.add(mag);
   const guard = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 14, Math.PI), frameM); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.005, 0.0); g.add(guard);
   const trig = new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.012, 2, 6), M('#555a60', { metalness: 0.7 })); trig.position.set(0, -0.006, -0.002); trig.rotation.x = 0.3; g.add(trig);
   const hammer = new THREE.Mesh(new THREE.SphereGeometry(0.005, 8, 6), frameM); hammer.position.set(0, 0.028, -0.1); slide.add(hammer);
@@ -70,14 +81,6 @@ function buildPistol(gold) {
   g.userData.muzzle = new THREE.Vector3(0, 0.036, 0.27);
   g.userData.slide = slide; g.userData.mag = mag; g.userData.magY = mag.position.y;
   return g;
-}
-// side profile in (z, y), pushed out sideways with soft bevelled edges, so no part reads as a box
-function prof(pts, depth, bevel, curves) {
-  const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length; i++) { const p = pts[i]; if (p.length === 4) s.quadraticCurveTo(p[0], p[1], p[2], p[3]); else s.lineTo(p[0], p[1]); }
-  s.closePath();
-  const geo = new THREE.ExtrudeGeometry(s, { depth: depth - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: curves || 10 });
-  geo.rotateY(-Math.PI / 2); geo.translate(depth / 2 - bevel, 0, 0); geo.computeVertexNormals(); return geo;
 }
 function buildSMG() {
   const g = new THREE.Group();
