@@ -791,6 +791,22 @@ function buildDocks(L, diff) {
     for (let x = -50; x <= 50; x += 4) { L.mesh(bg, bm, x + 2, 0, -49.7, 0, false); const ty = new THREE.Mesh(tyre, tm); ty.position.set(x, -0.6, -53.55); L.add(ty, false); }
   }
   L.world.box(0, -52, 120, 4, 1, -1, { ray: false, see: false });
+  { // channel buoys out in the harbour: a rounded float, a lattice top with a small lamp that blinks, rocking on the swell
+    const buoys = [];
+    for (const [bx, bz, col, ph] of [[-14, -61, '#b8382e', 0], [22, -67, '#2f7a4a', 1.7], [44, -75, '#b8382e', 3.1]]) {
+      const b = new THREE.Group(); b.position.set(bx, -1.2, bz); b.scale.setScalar(1.4); L.root.add(b);
+      const fl = M(col, { roughness: 0.55, emissive: col, emissiveIntensity: 0.18 }), dark = M('#2a2d31', { roughness: 0.7, metalness: 0.3 });
+      const hull = new THREE.Mesh(new THREE.LatheGeometry([[0, -0.5], [0.55, -0.35], [0.7, 0], [0.62, 0.2], [0.3, 0.32], [0, 0.34]].map(p => new THREE.Vector2(p[0], p[1])), 20), fl); b.add(hull);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.69, 0.04, 6, 24), dark); band.rotation.x = Math.PI / 2; band.position.y = 0.02; b.add(band);
+      for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2; const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.3, 6), fl); leg.position.set(Math.cos(a) * 0.17, 0.95, Math.sin(a) * 0.17); leg.rotation.set(Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12); b.add(leg); }
+      for (const y of [0.7, 1.2]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.15 - (y - 0.7) * 0.08, 0.02, 5, 14), fl); r.rotation.x = Math.PI / 2; r.position.y = y; b.add(r); }
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), new THREE.MeshBasicMaterial({ color: col === '#b8382e' ? 0xff5040 : 0x50ff80 })); lamp.position.y = 1.68; b.add(lamp);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.08, 10), dark); cap.position.y = 1.78; b.add(cap);
+      buoys.push({ b, lamp, ph });
+    }
+    L.anim.push(dt => { const t = performance.now() * 0.001;
+      for (const o of buoys) { o.b.position.y = -1.2 + Math.sin(t * 0.9 + o.ph) * 0.12; o.b.rotation.x = Math.sin(t * 0.7 + o.ph) * 0.08; o.b.rotation.z = Math.cos(t * 0.8 + o.ph * 1.3) * 0.08; o.lamp.visible = ((t + o.ph) % 2.5) < 0.8; } });
+  }
   // rain puddles that mirror the lamps
   const pudM = M('#1c2631', { roughness: 0.03, metalness: 0.6, transparent: true, opacity: 0.6 });
   for (let i = 0; i < 40; i++) { const px = (Math.random() - 0.5) * 100, pz = (Math.random() - 0.5) * 95 + 2; const g = new THREE.CircleGeometry(1 + Math.random() * 2.2, 28); const pa = g.attributes.position; for (let k = 1; k < pa.count; k++) { const f = 0.75 + Math.random() * 0.4; pa.setX(k, pa.getX(k) * f * 1.4); pa.setY(k, pa.getY(k) * f); } const pd = new THREE.Mesh(g, pudM); pd.rotation.set(-Math.PI / 2, 0, Math.random() * 3); pd.position.set(px, 0.015, pz); pd.receiveShadow = true; L.root.add(pd); }
