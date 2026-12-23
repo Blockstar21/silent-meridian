@@ -3,6 +3,21 @@ import { sfxPlay, callout } from './audio.js';
 import { buildHuman, armIK } from './body.js';
 
 let flashTex = null;
+// a few shared breath puffs, reused round-robin, each a soft white sprite that grows, rises and fades
+const _bp = []; let _bpI = 0, _bpTex = null; const _bv = new THREE.Vector3();
+function breathPuff(scene, head, yaw) {
+  if (!_bpTex) { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); _bpTex = new THREE.CanvasTexture(c); }
+  if (_bp.length < 16) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: _bpTex, color: 0xf2f6fa, transparent: true, opacity: 0, depthWrite: false })); sp.userData.t = 9; _bp.push(sp); }
+  const sp = _bp[_bpI++ % _bp.length]; if (sp.parent !== scene) scene.add(sp);
+  head.getWorldPosition(_bv); sp.position.set(_bv.x + Math.sin(yaw) * 0.16, _bv.y - 0.06, _bv.z + Math.cos(yaw) * 0.16);
+  sp.userData.t = 0; sp.userData.vx = Math.sin(yaw) * 0.18; sp.userData.vz = Math.cos(yaw) * 0.18;
+  if (!_bp.ticking) { _bp.ticking = true; let last = performance.now();
+    const tick = () => { const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; let live = false;
+      for (const q of _bp) { const u = q.userData; if (u.t > 1.6) { q.visible = false; continue; } live = true; q.visible = true; u.t += dt;
+        const k = u.t / 1.6; q.position.x += u.vx * dt; q.position.z += u.vz * dt; q.position.y += 0.12 * dt; q.scale.setScalar(0.08 + k * 0.32); q.material.opacity = 0.42 * Math.sin(Math.min(1, k) * Math.PI) * (1 - k * 0.4); }
+      if (live) requestAnimationFrame(tick); else _bp.ticking = false; };
+    requestAnimationFrame(tick); }
+}
 export function flashTexture() {
   if (flashTex) return flashTex;
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
@@ -366,6 +381,11 @@ export class Guard {
       for (const l of f.lids) l.rotation.x = -0.35 + close * 1.05;
       this.frown = (this.frown || 0) + ((aim ? 1 : 0) - (this.frown || 0)) * Math.min(1, dt * 4);
       for (const b of f.brows) { b.position.y = b.userData.y0 - this.frown * 0.004; b.rotation.z = Math.PI / 2 + b.userData.side * (0.12 - this.frown * 0.22); }
+    }
+    // in the snow each breath shows: a small soft puff from the face that drifts up and fades
+    const gm = this.game; if (gm.mission && gm.mission.snow && gm.scene && this.root.visible) {
+      this.breathT = (this.breathT ?? Math.random() * 3) - dt * (walk > 1.5 ? 1.8 : 1);
+      if (this.breathT <= 0) { this.breathT = 2.6 + Math.random() * 1.2; breathPuff(gm.scene, f.head, this.yaw); }
     }
     // breathing, weight shifting from foot to foot and the odd glance about when standing
     f.torso.scale.y = 1 + Math.sin(this.lookT * 2.2) * 0.008;
