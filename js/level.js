@@ -1372,6 +1372,26 @@ function buildGardens(L, diff) {
   stringLights(L, [[-30, 3.4, 22], [-20, 3.4, 14], [-8, 3.4, 8]]);
   [[-14, -24], [14, -24], [-6, 18], [6, -18], [26, 14], [-28, 18], [40, -10], [44, 28], [-36, -2], [18, 46]].forEach(p => L.lamp(p[0], p[1], 3.4));
   [[-26, 34], [-8, 34], [30, -20], [46, -12], [-36, 12]].forEach(b => L.barrel(b[0], b[1], '#3a4a42'));
+  { // a few bats flitting over the lake at dusk: a small furred body and two scalloped wings that beat, each looping its own path
+    const ws = new THREE.Shape(); ws.moveTo(0, 0); ws.quadraticCurveTo(0.12, 0.1, 0.34, 0.06); ws.quadraticCurveTo(0.3, 0.0, 0.33, -0.05);
+    ws.quadraticCurveTo(0.26, -0.02, 0.22, -0.07); ws.quadraticCurveTo(0.17, -0.03, 0.12, -0.08); ws.quadraticCurveTo(0.08, -0.03, 0, -0.04); ws.lineTo(0, 0);
+    const wg = new THREE.ShapeGeometry(ws, 6); wg.rotateX(-Math.PI / 2);
+    const wm = M('#1c1a1e', { roughness: 0.9, side: THREE.DoubleSide }), bm = M('#2a2420', { roughness: 1 });
+    const bats = [];
+    for (let k = 0; k < 5; k++) {
+      const b = new THREE.Group(); L.root.add(b);
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.07, 4, 8), bm); body.rotation.x = Math.PI / 2; b.add(body);
+      const hd = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), bm); hd.position.z = 0.07; b.add(hd);
+      for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.ConeGeometry(0.01, 0.03, 5), bm); e.position.set(sx * 0.015, 0.025, 0.08); b.add(e); }
+      const wl = new THREE.Group(), wr = new THREE.Group(); b.add(wl, wr);
+      const ml = new THREE.Mesh(wg, wm); ml.scale.x = -1; wl.add(ml); const mr = new THREE.Mesh(wg, wm); wr.add(mr);
+      bats.push({ b, wl, wr, cx: 52 + k * 3.5, cz: -14 + (k % 3) * 9, r: 4 + k * 1.3, h: 5 + (k % 2) * 2.5, sp: 0.55 + k * 0.09, ph: k * 1.9 });
+    }
+    L.anim.push(dt => { const t = performance.now() * 0.001;
+      for (const o of bats) { const a = t * o.sp + o.ph, x = o.cx + Math.cos(a) * o.r + Math.sin(a * 2.7) * 1.2, z = o.cz + Math.sin(a * 1.3) * o.r * 0.7, y = o.h + Math.sin(a * 3.1) * 0.8;
+        const dx = -Math.sin(a) * o.r, dz = Math.cos(a * 1.3) * o.r * 0.9; o.b.position.set(x, y, z); o.b.rotation.y = Math.atan2(dx, dz);
+        const f = Math.sin(t * 18 + o.ph) * 0.9; o.wl.rotation.z = f; o.wr.rotation.z = -f; o.b.rotation.z = Math.sin(a * 2) * 0.3; } });
+  }
   // ---- objectives
   const obj = [];
   const ledC = L.console(-34, 10.6, 0, 'LDG');
