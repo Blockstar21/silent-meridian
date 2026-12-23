@@ -651,6 +651,18 @@ function buildWhiteout(L, diff) {
   for (const s of [[0, 1.45, 0], [0, -1.45, 0], [1.45, 0, 1], [-1.45, 0, 1]]) { const r = new THREE.Mesh(L.geo.rb(s[2] ? 0.1 : 3, 0.9, s[2] ? 3 : 0.1, 0.04), L.mats.wood); r.position.set(s[0], 5.1, s[1]); tw.add(r); }
   const roof = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.2, 4), L.mats.ribsDark); roof.position.y = 7; roof.rotation.y = Math.PI / 4; roof.castShadow = true; tw.add(roof);
   for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 6), L.mats.wood); p.position.set(sx * 1.4, 6.2, sz * 1.4); tw.add(p); }
+  { // a wind sock on a short mast above the tower roof: a tapered striped sleeve that lifts and swings round as the gusts come and go
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 2.2, 8), M('#8a9096', { metalness: 0.7, roughness: 0.4 })); mast.position.set(0, 8.6, 0); tw.add(mast);
+    const piv = new THREE.Group(); piv.position.set(0, 9.55, 0); tw.add(piv);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.018, 6, 16), M('#8a9096', { metalness: 0.7, roughness: 0.4 })); ring.rotation.y = Math.PI / 2; ring.position.x = 0.06; piv.add(ring);
+    const sock = new THREE.Group(); sock.position.x = 0.06; piv.add(sock);
+    for (let k = 0; k < 5; k++) { const r0 = 0.2 - k * 0.028, r1 = 0.2 - (k + 1) * 0.028;
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, 0.3, 14, 1, true), M(k % 2 ? '#e8e6e0' : '#d8572a', { roughness: 0.8, side: THREE.DoubleSide }));
+      seg.rotation.z = Math.PI / 2; seg.position.x = 0.15 + k * 0.3; sock.add(seg); }
+    L.anim.push(dt => { const t = performance.now() * 0.001, gu = (L.weatherObj && L.weatherObj.gust) || 0, lift = 0.35 + gu * 0.6 + Math.sin(t * 3.1) * 0.05;
+      piv.rotation.y = 0.6 + Math.sin(t * 0.23) * 0.5 + Math.sin(t * 1.7) * 0.06 * (0.3 + gu);
+      sock.rotation.z = -(Math.PI / 2) * (1 - lift) * 0.9; sock.rotation.x = Math.sin(t * 4.3) * 0.05 * (0.4 + gu); });
+  }
   L.world.box(40, 38, 2.6, 2.6, 4.4, 0, { see: false });
   L.world.box(40, 38, 3, 3, 0.9, 4.6);
   // snowcat
