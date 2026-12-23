@@ -126,6 +126,14 @@ function buildSMG() {
   const brace = new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.03, 3, 8), steel); brace.position.set(-0.037, 0.03, -0.04); g.add(brace);
   const butt = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.035, 4, 10), M('#121315', { roughness: 0.95, bumpMap: STIP, bumpScale: 0.0015 })); butt.scale.set(0.8, 1, 1.4); butt.position.set(-0.037, 0.03, 0.078); g.add(butt);
   const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.05, 14), steel); hinge.position.set(-0.027, 0.03, -0.148); g.add(hinge);
+  // a compact weapon light clamped to the right of the shroud: a ribbed body, a wider bezel with a tinted lens, and a rubber tail switch
+  { const lm = M('#17191c', { metalness: 0.5, roughness: 0.45 }), lt = new THREE.Group(); lt.position.set(0.031, 0.027, 0.23); g.add(lt);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0095, 0.06, 16), lm); body.rotation.x = Math.PI / 2; lt.add(body);
+    for (let k = 0; k < 5; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0097, 0.0012, 4, 16), lm); r.position.z = -0.022 + k * 0.006; lt.add(r); }
+    const bez = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0105, 0.016, 18), lm); bez.rotation.x = Math.PI / 2; bez.position.z = 0.037; lt.add(bez);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.0105, 18), M('#cfe6f2', { metalness: 0.2, roughness: 0.05, emissive: '#6f8fa0', emissiveIntensity: 0.35 })); lens.position.z = 0.0452; lt.add(lens);
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M('#0c0d0f', { roughness: 0.9 })); tail.rotation.x = -Math.PI / 2; tail.position.z = -0.03; lt.add(tail);
+    const clamp = new THREE.Mesh(new THREE.CapsuleGeometry(0.004, 0.022, 3, 8), lm); clamp.rotation.set(Math.PI / 2, 0, 0); clamp.position.set(-0.009, 0.004, 0.0); lt.add(clamp); }
   // sling loop at the front
   const loop = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.0022, 6, 14), steel); loop.rotation.y = Math.PI / 2; loop.position.set(-0.027, 0.01, 0.13); g.add(loop);
   // a webbing sling clipped to the front loop, hanging in a loose curve under the gun to the rear hinge, with a slider buckle
