@@ -193,6 +193,9 @@ export function buildHuman(styleName, seed, flashTex) {
   M(g.torso, suit, torso);
   if (!st.noVest) {
     M(g.vest, vest, torso);
+    { // a name tape across the chest above the pouches: a curved fabric strip with a pale stitched line
+      const tape = M(new THREE.CylinderGeometry(0.165, 0.165, 0.026, 18, 1, true, -0.38, 0.76), mat(new THREE.Color(st.vest).multiplyScalar(0.82), { roughness: 0.92, side: THREE.DoubleSide }), torso, 0, 0.335, -0.005);
+      const st1 = M(new THREE.CylinderGeometry(0.1665, 0.1665, 0.002, 18, 1, true, -0.34, 0.68), mat('#9aa1a8', { roughness: 0.8, side: THREE.DoubleSide }), torso, 0, 0.335, -0.005); }
     for (let i = -1; i <= 1; i++) {
       M(g.pouch, vest, torso, i * 0.075, 0.22, 0.148).scale.set(0.85, 0.85, 0.9);
       const fl = M(new THREE.CapsuleGeometry(0.02, 0.045, 4, 10), vest, torso, i * 0.075, 0.262, 0.163); fl.rotation.z = Math.PI / 2; fl.scale.set(0.75, 1, 0.45); // pouch flap
@@ -289,6 +292,11 @@ export function buildHuman(styleName, seed, flashTex) {
     const sh = new THREE.Group(); sh.position.set(side * 0.215, 0.46, -0.01); torso.add(sh);
     M(g.deltoid, st.noVest ? suit : vest, sh, 0, -0.01, 0);
     M(g.upper, suit, sh);
+    if (side > 0 && !st.noVest) { // a round unit patch on the right sleeve: a dark stitched rim round a disc in the unit colour, with a small chevron
+      const pg = new THREE.Group(); pg.position.set(0.066, -0.075, 0.0); pg.rotation.set(0, Math.PI / 2, 0); sh.add(pg);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.004, 20), mat(new THREE.Color(st.vest).multiplyScalar(0.7), { roughness: 0.9 })); disc.rotation.x = Math.PI / 2; pg.add(disc);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.0028, 5, 22), mat('#1a1d21', { roughness: 0.9 })); rim.position.z = 0.002; pg.add(rim);
+      const chev = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.0028, 4, 10, Math.PI * 0.9), mat(st.accent, { roughness: 0.6 })); chev.rotation.z = Math.PI * 1.05; chev.position.set(0, 0.006, 0.0032); pg.add(chev); }
     if (side < 0 && !st.tie) { const b = M(new THREE.CylinderGeometry(0.069, 0.067, 0.05, 20, 1, true), mat(st.accent, { roughness: 0.5, side: THREE.DoubleSide }), sh, 0, -0.1, 0); }
     const el = new THREE.Group(); el.position.y = -0.29; sh.add(el);
     M(g.elbow, suit, el);
