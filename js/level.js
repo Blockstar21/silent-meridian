@@ -1024,6 +1024,25 @@ function buildQuarry(L, diff) {
     const hz = new THREE.Mesh(new THREE.CylinderGeometry(95, 95, 26, 48, 1, true), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, side: THREE.BackSide, fog: false }));
     hz.position.y = 11; hz.renderOrder = 1; L.root.add(hz);
   }
+  { // two small dust devils wandering across the pit floor: a twisting column of soft dust puffs, wide at the top
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+    const dm = new THREE.PointsMaterial({ color: 0xd8a578, size: 0.6, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.22, depthWrite: false });
+    const N = 90, devils = [];
+    for (const [cx, cz, ph] of [[-18, 14, 0], [22, -12, 2.1]]) {
+      const geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), seed = [];
+      for (let k = 0; k < N; k++) seed.push([Math.random(), Math.random() * Math.PI * 2]);
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const pts = new THREE.Points(geo, dm); pts.frustumCulled = false; pts.position.set(cx, 0, cz); L.root.add(pts);
+      devils.push({ pts, pos, seed, cx, cz, ph });
+    }
+    L.anim.push(dt => { const t = performance.now() * 0.001;
+      for (const d of devils) {
+        d.pts.position.set(d.cx + Math.sin(t * 0.07 + d.ph) * 9, 0, d.cz + Math.cos(t * 0.05 + d.ph * 1.3) * 7);
+        for (let k = 0; k < N; k++) { const [h0, a0] = d.seed[k], h = (h0 + t * 0.12) % 1, y = h * 7, r = 0.25 + h * h * 2.2 + Math.sin(t * 2 + a0) * 0.15, a = a0 + t * (4 - h * 2.5);
+          d.pos[k * 3] = Math.cos(a) * r + Math.sin(y * 0.6 + t) * 0.4 * h; d.pos[k * 3 + 1] = y; d.pos[k * 3 + 2] = Math.sin(a) * r; }
+        d.pts.geometry.attributes.position.needsUpdate = true; }
+    });
+  }
   // buttes ringing the quarry
   [[-50, -46, 9, 18], [-56, 4, 7, 14], [-46, 44, 8, 11], [52, -48, 10, 22], [56, 10, 7, 13], [56, 58, 6, 14], [0, -60, 12, 20], [-24, -56, 7, 15], [28, -58, 8, 18], [16, 58, 7, 10]].forEach((m, i) => mesa(L, m[0], m[1], m[2], m[3], i * 1.7));
   // the cut face: stepped benches on the north side of the pit
