@@ -88,6 +88,13 @@ function buildPistol(gold) {
   const sup = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.17, 24), M('#15171a', { roughness: 0.35, metalness: 0.6 })); sup.rotation.x = Math.PI / 2; sup.position.set(0, 0.036, 0.18); g.add(sup);
   for (const z of [0.105, 0.255]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0195, 0.003, 6, 18), M('#3a3f45', { metalness: 0.7 })); r.position.set(0, 0.036, z); g.add(r); }
   const knurl = new THREE.Mesh(new THREE.CylinderGeometry(0.0196, 0.0196, 0.05, 24, 1, true), M('#24282d', { metalness: 0.6, roughness: 0.6 })); knurl.rotation.x = Math.PI / 2; knurl.position.set(0, 0.036, 0.16); g.add(knurl);
+  { // the suppressor's front end: a bevelled cap ring, a flat face with a ring of small vent holes round the bore, and a thin line where the tube threads together
+    const capM = M('#1d2024', { metalness: 0.65, roughness: 0.3 });
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0185, 0.0198, 0.012, 24), capM); cap.rotation.x = Math.PI / 2; cap.position.set(0, 0.036, 0.262); g.add(cap);
+    const face = new THREE.Mesh(new THREE.RingGeometry(0.004, 0.0182, 24), capM); face.position.set(0, 0.036, 0.2681); g.add(face);
+    const bore = new THREE.Mesh(new THREE.CircleGeometry(0.0042, 14), M('#050505')); bore.position.set(0, 0.036, 0.2682); g.add(bore);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; const v = new THREE.Mesh(new THREE.CircleGeometry(0.0018, 8), M('#070809')); v.position.set(Math.cos(a) * 0.011, 0.036 + Math.sin(a) * 0.011, 0.2683); g.add(v); }
+    const seam = new THREE.Mesh(new THREE.TorusGeometry(0.0192, 0.0006, 4, 28), M('#0a0b0c')); seam.position.set(0, 0.036, 0.2); g.add(seam); }
   g.userData.muzzle = new THREE.Vector3(0, 0.036, 0.27);
   g.userData.slide = slide; g.userData.mag = mag; g.userData.magY = mag.position.y;
   return g;
