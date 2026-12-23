@@ -78,6 +78,10 @@ function buildPistol(gold) {
   const grip = new THREE.Mesh(prof([[-0.032, 0.0], [-0.09, 0.0], [-0.104, 0.012, -0.096, 0.004], [-0.088, -0.006], [-0.098, -0.06, -0.106, -0.1], [-0.07, -0.106], [-0.06, -0.06, -0.034, -0.012], [-0.032, 0.0]], 0.031, 0.007, 10), gripM); g.add(grip); // beavertail at the back, curved backstrap, slight swell in the front
   for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.0016, 0.022, 2, 4), M('#2a2d31')); t.rotation.z = Math.PI / 2; t.position.set(0, -0.022 - i * 0.016, -0.042 - i * 0.005); g.add(t); }
   const mag = new THREE.Mesh(new THREE.CapsuleGeometry(0.0075, 0.03, 4, 10), M('#3a3e44', { metalness: 0.5, roughness: 0.4 })); mag.rotation.set(Math.PI / 2 - 0.2, 0, 0); mag.scale.set(2, 1, 1); mag.position.set(0, -0.108, -0.088); g.add(mag);
+  { // the magazine's base plate with a small finger lip, and a flared mag well round the bottom of the grip
+    const bp = new THREE.Mesh(new THREE.CapsuleGeometry(0.0085, 0.022, 4, 10), M('#24272b', { roughness: 0.6 })); bp.rotation.z = Math.PI / 2; bp.scale.set(1, 0.55, 1.15); bp.position.y = -0.024; mag.add(bp);
+    const lip = new THREE.Mesh(new THREE.SphereGeometry(0.005, 8, 6), M('#24272b', { roughness: 0.6 })); lip.scale.set(1.4, 0.8, 1); lip.position.set(0, -0.026, 0.009); mag.add(lip);
+    const well = new THREE.Mesh(new THREE.TorusGeometry(0.0175, 0.0035, 6, 20), M('#1b1d20', { roughness: 0.55 })); well.rotation.set(Math.PI / 2 - 0.2, 0, 0); well.scale.set(1, 1.45, 1); well.position.set(0, -0.1, -0.088); g.add(well); }
   const guard = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 14, Math.PI), frameM); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.005, 0.0); g.add(guard);
   const trig = new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.012, 2, 6), M('#555a60', { metalness: 0.7 })); trig.position.set(0, -0.006, -0.002); trig.rotation.x = 0.3; g.add(trig);
   const hammer = new THREE.Mesh(new THREE.SphereGeometry(0.005, 8, 6), frameM); hammer.position.set(0, 0.028, -0.1); slide.add(hammer);
