@@ -153,7 +153,7 @@ const STYLES = {
   snowOfficer: { suit: '#3c4652', pants: '#2f3842', vest: '#2a313a', accent: '#c9a24a', boots: '#1d2126', head: 'cap', glove: '#1d2126', hood: true, noVest: true },
   dock: { suit: '#2a3544', pants: '#222b36', vest: '#1a222c', accent: '#1fa89b', boots: '#15181c', head: 'helmet', glove: '#15181c' },
   dockOfficer: { suit: '#4d4339', pants: '#2c2925', vest: '#2a2520', accent: '#c9a24a', boots: '#15181c', head: 'cap', glove: '#2a2520', noVest: true },
-  desert: { suit: '#7f7a5c', pants: '#5e5842', vest: '#6e6650', accent: '#c46a2a', boots: '#4a3a2a', head: 'helmet', glove: '#5a4a36' },
+  desert: { suit: '#7f7a5c', pants: '#5e5842', vest: '#6e6650', accent: '#c46a2a', boots: '#4a3a2a', head: 'helmet', glove: '#5a4a36', dust: true },
   desertOfficer: { suit: '#6a5a44', pants: '#4a3e30', vest: '#3a3026', accent: '#c46a2a', boots: '#3a2c20', head: 'cap', glove: '#3a2c20', noVest: true },
   suit: { suit: '#1d2028', pants: '#1a1c22', vest: '#15171c', accent: '#e9e6df', boots: '#0c0c0e', head: 'none', glove: '#c9b49a', noVest: true, tie: '#5a1e24' },
   suitBoss: { suit: '#3a302a', pants: '#2a231f', vest: '#1e1a17', accent: '#e9e6df', boots: '#120f0d', head: 'none', glove: '#c9b49a', noVest: true, tie: '#1f3a5a' }
@@ -385,6 +385,14 @@ export function buildHuman(styleName, seed, flashTex) {
     const sc = mat(['#7a2a2a', '#2f4f6f', '#5a5a32', '#444a52'][seed % 4], { map: tex.fabric(['#7a2a2a', '#2f4f6f', '#5a5a32', '#444a52'][seed % 4], 'scarf' + seed % 4), roughness: 1 });
     const w = M(new THREE.TorusGeometry(0.08, 0.035, 10, 24), sc, torso, 0, 0.6, 0.005); w.rotation.x = Math.PI / 2 - 0.1; w.scale.set(1.05, 1, 0.9);
     const tail = M(new THREE.CapsuleGeometry(0.03, 0.2, 4, 10), sc, torso, 0.05, 0.48, 0.13); tail.scale.set(1.2, 1, 0.45); tail.rotation.z = 0.12;
+  }
+  if (st.dust) { // against the quarry dust: a sand-coloured gaiter, pulled up over the nose on some, pushed down round the neck on others
+    const gc = ['#b9a27c', '#a08a68', '#c2ae8a'][seed % 3], gm = mat(gc, { map: tex.fabric(gc, 'gaiter' + seed % 3), roughness: 1, side: THREE.DoubleSide });
+    const up = rnd(6) > 0.45;
+    const prof = (up ? [[0.066, -0.075], [0.08, -0.05], [0.087, -0.02], [0.085, 0.0], [0.078, 0.012], [0.072, 0.016]] : [[0.07, -0.03], [0.083, -0.015], [0.088, 0.0], [0.083, 0.016], [0.074, 0.024]]).map(q => new THREE.Vector2(q[0], q[1]));
+    const ga = M(new THREE.LatheGeometry(prof, 26), gm, up ? face : torso, 0, up ? -0.035 : 0.6, up ? 0.012 : 0.004);
+    ga.scale.set(1.02, 1, up ? 1.16 : 1);
+    const f = M(new THREE.TorusGeometry(up ? 0.084 : 0.086, 0.0035, 5, 26), gm, ga, 0, up ? -0.035 : -0.006, 0); f.rotation.x = Math.PI / 2;
   }
   if (!st.noVest && rnd(4) > 0.5) { // a mag pouch or grenade on the belt, a knife on the thigh
     const kn = M(new THREE.CapsuleGeometry(0.015, 0.12, 4, 8), gunD, hips, -0.17, -0.12, 0.02); kn.rotation.z = 0.1;
