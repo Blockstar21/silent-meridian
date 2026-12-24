@@ -6,9 +6,13 @@ import { Player, WEAPONS } from './player.js';
 import { initAudio, sfxPlay, setVolumes, setMusic, setAmbience, updateAmbience } from './audio.js';
 import { loadSave, writeSave, missionRec } from './save.js';
 import { gfxHigh, softShadows } from './fx.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 127';
+const BUILD = 'Update 128';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -25,7 +29,19 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 renderer.xr.enabled = true;
 const camera = new THREE.PerspectiveCamera(save.settings.fov, 1, 0.05, 600);
 const dolly = new THREE.Group(); dolly.add(camera);
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); checkRotate(); }
+// emissive bloom (Update 128, Full graphics only): only the brightest things (lamp bulbs and halos, muzzle flashes,
+// screens, the exit beacon, candle glow) spill a soft glow, worked out at reduced size. The threshold sits well above
+// anything a guard wears, so guards never glow. Phones skip it; VR skips it too.
+let composer = null, bloomRP = null;
+function makeBloom() {
+  if (!HQ || composer) return;
+  composer = new EffectComposer(renderer);
+  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+  bloomRP = new RenderPass(new THREE.Scene(), camera); composer.addPass(bloomRP);
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.55, 0.45, 0.92));
+  composer.addPass(new OutputPass());
+}
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (composer) composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); checkRotate(); }
 addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- game state
@@ -915,7 +931,7 @@ function adaptRes(raw) {
   const avg = perf.acc / perf.n; perf.acc = 0; perf.n = 0;
   let r = perf.ratio;
   if (avg > 0.026 && r > 1) r = Math.max(1, r - 0.25); else if (avg < 0.015 && r < perf.max) r = Math.min(perf.max, r + 0.25);
-  if (r !== perf.ratio) { perf.ratio = r; renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight, false); }
+  if (r !== perf.ratio) { perf.ratio = r; renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight, false); if (composer) { composer.setPixelRatio(r); composer.setSize(innerWidth, innerHeight); } }
 }
 function frame() {
   const raw = clock.getDelta(), dt = Math.min(0.05, raw);
@@ -933,7 +949,7 @@ function frame() {
   }
   if (game.running) game.player.view.visible = !vrOn;
   if (game.scene && game.reflectors.length && !renderer.xr.isPresenting && ((perf.rframe = (perf.rframe || 0) + 1) & 1)) for (const r of game.reflectors) { const wm = r.userData.water; wm.visible = false; r.onBeforeRender(renderer, game.scene, camera); wm.visible = true; }
-  if (game.scene) renderer.render(game.scene, camera);
+  if (game.scene) { if (HQ && !renderer.xr.isPresenting) { makeBloom(); bloomRP.scene = game.scene; composer.render(); } else renderer.render(game.scene, camera); }
 }
 
 // claude.ai keeps the last chosen mission across page reloads
