@@ -1158,6 +1158,16 @@ function buildQuarry(L, diff) {
     const track = (pts) => { const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0.03, p[1]))); const N = 60, pos = [], uv = [], idx = []; const len = cv.getLength(); for (let i = 0; i <= N; i++) { const t = i / N, p = cv.getPoint(t), d = cv.getTangent(t), nx = -d.z, nz = d.x; pos.push(p.x + nx * 1.4, 0.03, p.z + nz * 1.4, p.x - nx * 1.4, 0.03, p.z - nz * 1.4); uv.push(0, t * len / 3, 1, t * len / 3); if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); const m = new THREE.Mesh(g, tm); m.renderOrder = 1; L.root.add(m); };
     track([[4, 4], [0, 14], [-10, 30], [-6, 46], [10, 52]]); track([[-14, -36], [-20, -20], [-28, -6], [-30, 10], [-22, 26]]); track([[30, 40], [26, 26], [14, 10], [4, 4]]);
   }
+  { // a row of dusty traffic cones marking the haul lane, and a striped barrier on folding legs at its end
+    const coneM = M('#e0662a', { roughness: 0.7 }), band = M('#e8e4da', { roughness: 0.6 }), baseM = M('#2a2826', { roughness: 0.9 });
+    const coneG = new THREE.LatheGeometry([[0.0, 0.7], [0.03, 0.7], [0.17, 0.05], [0.17, 0.0], [0, 0]].map(q => new THREE.Vector2(q[0], q[1])), 18);
+    for (let k = 0; k < 6; k++) { const c = new THREE.Group(); c.position.set(10 + k * 2.4, 0, 21 + Math.sin(k) * 0.3); c.rotation.y = k; L.root.add(c);
+      c.add(new THREE.Mesh(coneG, coneM)); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.105, 0.11, 18, 1, true), band); b.position.y = 0.42; c.add(b);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.04, 4), baseM); base.rotation.y = Math.PI / 4; base.position.y = 0.02; c.add(base); }
+    const bar = new THREE.Group(); bar.position.set(25, 0, 21); bar.rotation.y = Math.PI / 2; L.root.add(bar);
+    for (let k = 0; k < 6; k++) { const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.26, 4, 8), k % 2 ? band : coneM); seg.rotation.z = Math.PI / 2; seg.scale.set(1, 1, 0.35); seg.position.set(-0.85 + k * 0.34, 0.9, 0); bar.add(seg); }
+    for (const sx of [-0.8, 0.8]) for (const sz of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 1.0, 6), baseM); leg.position.set(sx, 0.46, sz * 0.12); leg.rotation.x = sz * 0.25; bar.add(leg); }
+  }
   // conveyor on trestles up to the crusher
   {
     const dk = M('#3a3d42', { metalness: 0.5, roughness: 0.5 }), belt = M('#1d1e20', { roughness: 0.9 });
