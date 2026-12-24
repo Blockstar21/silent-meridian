@@ -1446,6 +1446,22 @@ function buildGardens(L, diff) {
       for (let k = 0; k < 3; k++) { const a = k * 2.1 + ux, trail = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.35, 3, 6), leaf); trail.position.set(ux + Math.cos(a) * 0.36, 0.52, uz + Math.sin(a) * 0.36); trail.rotation.set(Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3); L.root.add(trail); }
     }
   }
+  { // two cocktail tables from the garden party: white cloths falling to the grass, glasses, and a candle in a glass with a flickering flame
+    const cloth = M('#eeebe4', { roughness: 0.85, side: THREE.DoubleSide }), glassM = new THREE.MeshStandardMaterial({ color: 0xdfe8ee, transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.1 });
+    const flames = [];
+    for (const [tx, tz] of [[-10, 3.5], [-10, -3.5]]) {
+      const t = new THREE.Group(); t.position.set(tx, 0, tz); L.root.add(t);
+      const cl = new THREE.Mesh(new THREE.LatheGeometry([[0.0, 1.06], [0.36, 1.06], [0.4, 1.0], [0.37, 0.6], [0.42, 0.2], [0.5, 0.0]].map(q => new THREE.Vector2(q[0], q[1])), 48), cloth); t.add(cl);
+      { const a = cl.geometry.attributes.position; for (let k = 0; k < a.count; k++) { const x = a.getX(k), y = a.getY(k), z = a.getZ(k), r = Math.hypot(x, z); if (r < 0.01 || y > 1.0) continue;
+          const ang = Math.atan2(z, x), f = 1 + Math.sin(ang * 9 + tx) * 0.07 * (1 - y / 1.06) + Math.sin(ang * 17) * 0.02 * (1 - y / 1.06); a.setXYZ(k, x * f, y, z * f); } cl.geometry.computeVertexNormals(); }
+      for (let k = 0; k < 3; k++) { const a = k * 2.1 + tx, gl = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.03, 0], [0.004, 0.006], [0.004, 0.09], [0.035, 0.12], [0.04, 0.18], [0.0, 0.18]].map(q => new THREE.Vector2(q[0], q[1])), 12), glassM); gl.position.set(Math.cos(a) * 0.2, 1.06, Math.sin(a) * 0.2); t.add(gl); }
+      const cg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.09, 14, 1, true), glassM); cg.position.y = 1.105; t.add(cg);
+      const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 12), M('#f4efe2', { roughness: 0.8 })); wax.position.y = 1.08; t.add(wax);
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc070 })); fl.scale.set(0.7, 1.6, 0.7); fl.position.y = 1.12; t.add(fl);
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0.18, depthWrite: false })); glow.position.y = 1.13; t.add(glow); flames.push({ fl, glow, ph: tx + tz });
+    }
+    L.anim.push(dt => { const t = performance.now() * 0.001; for (const f of flames) { const k = 0.85 + Math.sin(t * 13 + f.ph) * 0.08 + Math.sin(t * 29 + f.ph * 2) * 0.06; f.fl.scale.set(0.7, 1.6 * k, 0.7); f.glow.material.opacity = 0.18 * k; } });
+  }
   // lanterns: strung lights over the paths, and lamps along the walks
   stringLights(L, [[-14, 3.6, -26], [-6, 3.6, -16], [-2, 3.6, -6], [6, 3.6, 6], [16, 3.6, 18], [28, 3.6, 22]]);
   stringLights(L, [[-30, 3.4, 22], [-20, 3.4, 14], [-8, 3.4, 8]]);
