@@ -107,6 +107,35 @@ export class Level {
     water.material.customProgramCacheKey = () => 'reflwater-' + key;
     water.material.needsUpdate = true;
   }
+  // volumetric fog in the lamp beams (Update 127): each beam is brightest along its axis and near the lamp, fades out at
+  // its soft edges and toward the ground, has slow drifting wisps of mist inside it, and thins away as you walk into it so
+  // it never hides a guard standing under the lamp. One shared shader, cheap enough for phones.
+  static beamMat() {
+    if (Level._beam) return Level._beam;
+    Level._beamT = { value: 0 };
+    Level._beam = new THREE.ShaderMaterial({
+      uniforms: { uT: Level._beamT, uCol: { value: new THREE.Color(0xffc27a) } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: `varying vec3 vW; varying vec3 vN; varying float vH; varying vec3 vV;
+        void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+          vH = uv.y; vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `uniform float uT; uniform vec3 uCol; varying vec3 vW; varying vec3 vN; varying float vH; varying vec3 vV;
+        float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+        void main() {
+          float d = length(vV); vec3 v = vV / d;
+          float core = pow(abs(dot(normalize(vN), v)), 1.6); // looking through the middle of the beam
+          float top = pow(vH, 1.4) * 0.85 + 0.15;            // brighter near the lamp
+          float wisp = 0.55 + 0.9 * n3(vW * 0.9 + vec3(uT * 0.25, -uT * 0.12, uT * 0.18)) * n3(vW * 0.45 - vec3(0.0, uT * 0.08, 0.0));
+          float near = smoothstep(1.0, 5.0, d);              // thin out when you are inside or right next to it
+          float a = core * top * wisp * near * 0.13;
+          gl_FragColor = vec4(uCol * a, a);
+        }`
+    });
+    return Level._beam;
+  }
   constructor(game, mission) {
     this.game = game; this.mission = mission; mission.id = mission.id || 'm';
     this.scene = game.scene; this.world = new World(this.scene);
@@ -409,7 +438,7 @@ export class Level {
       (this.lampSpots || (this.lampSpots = [])).push(new THREE.Vector3(x + 0.8, h - 0.4, z));
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.glow('rgba(255,205,130,1)', 'lamp'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85 }));
       halo.position.set(x + 0.8, h - 0.12, z); halo.scale.setScalar(2.6); this.root.add(halo);
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, h - 0.3, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0.045, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, h - 0.3, 24, 1, true), Level.beamMat());
       cone.position.set(x + 0.8, (h - 0.3) / 2, z); this.root.add(cone);
       this.world.lamps.push({ x, z, r: 8 });
       // light pool
@@ -522,8 +551,11 @@ export class Level {
   }
   updateAtmos(dt, cam, w) {
     const t = performance.now() * 0.001;
+    if (Level._beamT) Level._beamT.value = t;
     if (this.mist) for (const m of this.mist) {
       m.position.x += (m.userData.v + w.gust * 3) * dt; m.rotation.z += dt * 0.02;
+      if (m.userData.op === undefined) m.userData.op = m.material.opacity; // mist banks slowly thicken and thin (Update 127), and fade right around you so guards stay clear
+      const md = Math.hypot(m.position.x - cam.x, m.position.z - cam.z); m.material.opacity = m.userData.op * (0.75 + 0.25 * Math.sin(t * 0.3 + m.id)) * (0.55 + 0.45 * Math.min(1, md / 9));
       if (Math.abs(m.position.x - cam.x) > 30 || Math.abs(m.position.z - cam.z) > 30) { m.position.x = cam.x - 26 + Math.random() * 8 * (Math.random() < 0.5 ? 1 : 6); m.position.z = cam.z + (Math.random() - 0.5) * 50; }
     }
     if (this.splashes) for (const sp of this.splashes) {
