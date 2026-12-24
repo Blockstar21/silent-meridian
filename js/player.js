@@ -92,6 +92,11 @@ function buildPistol(gold) {
     const bp = new THREE.Mesh(new THREE.CapsuleGeometry(0.0085, 0.022, 4, 10), M('#24272b', { roughness: 0.6 })); bp.rotation.z = Math.PI / 2; bp.scale.set(1, 0.55, 1.15); bp.position.y = -0.024; mag.add(bp);
     const lip = new THREE.Mesh(new THREE.SphereGeometry(0.005, 8, 6), M('#24272b', { roughness: 0.6 })); lip.scale.set(1.4, 0.8, 1); lip.position.set(0, -0.026, 0.009); mag.add(lip);
     const well = new THREE.Mesh(new THREE.TorusGeometry(0.0175, 0.0035, 6, 20), M('#1b1d20', { roughness: 0.55 })); well.rotation.set(Math.PI / 2 - 0.2, 0, 0); well.scale.set(1, 1.45, 1); well.position.set(0, -0.1, -0.088); g.add(well); }
+  { // a lanyard loop at the back of the grip's base, with a short length of braided cord hanging from it
+    const lm = M('#2a2d31', { metalness: 0.7, roughness: 0.35 });
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.0055, 0.0014, 5, 14), lm); loop.position.set(0, -0.108, -0.104); loop.rotation.y = Math.PI / 2; g.add(loop);
+    const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12; pts.push(new THREE.Vector3(Math.sin(t * 2.2) * 0.006, -0.112 - t * 0.05, -0.104 - t * 0.012 + Math.sin(t * 3) * 0.004)); }
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0018, 5, false), M('#3a2f26', { roughness: 0.9 }))); }
   const guard = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 14, Math.PI), frameM); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.005, 0.0); g.add(guard);
   const trig = new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.012, 2, 6), M('#555a60', { metalness: 0.7 })); trig.position.set(0, -0.006, -0.002); trig.rotation.x = 0.3; g.add(trig);
   const hammer = new THREE.Mesh(new THREE.SphereGeometry(0.005, 8, 6), frameM); hammer.position.set(0, 0.028, -0.1); slide.add(hammer);
