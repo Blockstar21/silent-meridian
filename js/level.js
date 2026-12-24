@@ -680,6 +680,21 @@ function buildWhiteout(L, diff) {
     for (const [px, pz, r, sx] of [[-12, 4, 1.6, 1.4], [10, -6, 1.2, 1.1], [-4, -24, 2.0, 1.6], [20, 22, 1.4, 1.3], [-22, -8, 1.1, 1.2]]) {
       const ice = new THREE.Mesh(new THREE.CircleGeometry(r, 28), iceM); ice.rotation.x = -Math.PI / 2; ice.rotation.z = px; ice.scale.set(sx, 1, 1); ice.position.set(px, 0.02, pz); ice.renderOrder = 1; L.root.add(ice); }
   }
+  { // a small weather station by the comms hut: a mast with a spinning cup anemometer, a wind vane, and a stack of white louvred discs shading the thermometer
+    const ws = new THREE.Group(); ws.position.set(34, 0, 2); L.root.add(ws);
+    const steel = M('#9aa0a6', { metalness: 0.7, roughness: 0.4 }), white = M('#eef0f2', { roughness: 0.6 });
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 3.2, 10), steel); mast.position.y = 1.6; ws.add(mast);
+    for (let k = 0; k < 7; k++) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.16 - k * 0.004, 0.17 - k * 0.004, 0.025, 20), white); d.position.set(0.22, 1.5 + k * 0.045, 0); ws.add(d); }
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.22, 6), steel); arm.rotation.z = Math.PI / 2; arm.position.set(0.11, 1.62, 0); ws.add(arm);
+    const cups = new THREE.Group(); cups.position.y = 3.3; ws.add(cups);
+    for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2, rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.28, 5), steel); rod.rotation.z = Math.PI / 2; rod.rotation.y = a; rod.position.set(Math.cos(a) * 0.14, 0, -Math.sin(a) * 0.14); cups.add(rod);
+      const cup = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), white); cup.rotation.set(0, a, Math.PI / 2); cup.position.set(Math.cos(a) * 0.28, 0, -Math.sin(a) * 0.28); cups.add(cup); }
+    const vane = new THREE.Group(); vane.position.y = 3.05; ws.add(vane);
+    const vr = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.6, 6), steel); vr.rotation.x = Math.PI / 2; vane.add(vr);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.18, 3), white); tail.rotation.x = -Math.PI / 2; tail.scale.set(0.2, 1, 1); tail.position.z = -0.32; vane.add(tail);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 8), steel); tip.rotation.x = Math.PI / 2; tip.position.z = 0.33; vane.add(tip);
+    L.anim.push(dt => { const t = performance.now() * 0.001, gu = (L.weatherObj && L.weatherObj.gust) || 0; cups.rotation.y += dt * (3 + gu * 9); vane.rotation.y = 0.6 + Math.sin(t * 0.23) * 0.5 + Math.sin(t * 1.9) * 0.05 * (0.3 + gu); });
+  }
   // cover: crates, barrels, rocks
   [[6, 30, 1.2, 0, 2], [-6, 24, 1.1], [-8, 22.5, 1.1], [10, 12, 1.3, 0.3], [-14, 8, 1.2, 0, 2], [16, -8, 1.2], [18, -10, 1.0], [-10, -16, 1.3, 0, 2], [8, -24, 1.1], [24, -18, 1.2], [-38, 30, 1.2], [36, 20, 1.2, 0.2, 2], [-22, -6, 1.1], [4, 6, 1.0], [-40, -22, 1.2], [26, 42, 1.1]].forEach(c => L.crate(c[0], c[1], c[2], c[3] || 0, c[4] || 1));
   [[-12, 30], [-11, 31.5], [12, -26], [30, 2], [31, 1], [-34, -18], [-25, 0]].forEach(b => L.barrel(b[0], b[1]));
