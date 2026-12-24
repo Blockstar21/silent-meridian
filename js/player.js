@@ -29,6 +29,11 @@ function hand(mat, sleeveMat, curl = 1, device = false) {
   const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.045, 0.05, 14), mat); wrist.rotation.x = Math.PI / 2; wrist.position.z = -0.05; g.add(wrist);
   const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.046, 0.15, 18), sleeveMat); sleeve.rotation.x = Math.PI / 2; sleeve.position.z = -0.145; g.add(sleeve);
   const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.041, 0.009, 8, 18), sleeveMat); cuff.position.z = -0.075; g.add(cuff);
+  { // a small zipped pocket on top of the sleeve: a raised panel, a zip line along its top edge and a pull tab
+    const pm = sleeveMat.clone(); pm.color = pm.color.clone().multiplyScalar(0.85);
+    const pan = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.04, 4, 10), pm); pan.rotation.x = Math.PI / 2; pan.scale.set(1.25, 1, 0.3); pan.position.set(0, 0.044, -0.15); g.add(pan);
+    const zip = new THREE.Mesh(new THREE.CapsuleGeometry(0.0013, 0.048, 2, 4), new THREE.MeshStandardMaterial({ color: 0x1a1c1f, roughness: 0.5 })); zip.rotation.x = Math.PI / 2; zip.position.set(0.012, 0.0485, -0.15); g.add(zip);
+    const pull = new THREE.Mesh(new THREE.CapsuleGeometry(0.0022, 0.008, 2, 6), new THREE.MeshStandardMaterial({ color: 0x8a8f96, metalness: 0.8, roughness: 0.3 })); pull.position.set(0.016, 0.047, -0.126); g.add(pull); }
   // knuckle ridge across the back of the glove
   const kn = new THREE.Mesh(new THREE.CapsuleGeometry(0.007, 0.05, 3, 8), mat); kn.rotation.z = Math.PI / 2; kn.position.set(0, 0.022, 0.035); g.add(kn);
   // a wrist strap that closes the glove, with a pull tab, and a padded panel on the back of each finger
