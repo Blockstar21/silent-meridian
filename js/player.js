@@ -77,6 +77,7 @@ function buildPistol(gold) {
   const sl = new THREE.Mesh(prof([[-0.095, 0.018], [0.093, 0.018], [0.096, 0.024], [0.096, 0.044], [0.086, 0.053], [-0.084, 0.053], [-0.097, 0.044, -0.095, 0.03], [-0.095, 0.018]], 0.034, 0.0065, 10), slideM); slide.add(sl);
   const crown = new THREE.Mesh(new THREE.TorusGeometry(0.006, 0.0018, 6, 14), M('#0b0c0e')); crown.position.set(0, 0.036, 0.097); slide.add(crown);
   for (let i = 0; i < 6; i++) { const sr = new THREE.Mesh(new THREE.CapsuleGeometry(0.0015, 0.02, 2, 4), frameM); sr.position.set(0.0175, 0.036, -0.075 + i * 0.007); slide.add(sr); const sr2 = sr.clone(); sr2.position.x = -0.0175; slide.add(sr2); }
+  { for (let i = 0; i < 4; i++) { const fs = new THREE.Mesh(new THREE.CapsuleGeometry(0.0013, 0.016, 2, 4), frameM); fs.position.set(0.0175, 0.038, 0.058 + i * 0.0065); slide.add(fs); const fs2 = fs.clone(); fs2.position.x = -0.0175; slide.add(fs2); } } // front cocking serrations ahead of the ejection port
   const port = new THREE.Mesh(rb(0.002, 0.012, 0.03, 0.001), M('#0b0c0e')); port.position.set(0.0172, 0.044, 0.02); slide.add(port);
   const sight = new THREE.Mesh(rb(0.008, 0.01, 0.008, 0.003), M('#e8b04a', { emissive: '#e8b04a', emissiveIntensity: 0.6 })); sight.position.set(0, 0.058, 0.08); slide.add(sight);
   const rs = new THREE.Mesh(rb(0.026, 0.01, 0.01, 0.003), frameM); rs.position.set(0, 0.057, -0.085); slide.add(rs);
