@@ -819,6 +819,19 @@ function buildDocks(L, diff) {
     L.anim.push(dt => { const t = performance.now() * 0.001;
       for (const o of buoys) { o.b.position.y = -1.2 + Math.sin(t * 0.9 + o.ph) * 0.12; o.b.rotation.x = Math.sin(t * 0.7 + o.ph) * 0.08; o.b.rotation.z = Math.cos(t * 0.8 + o.ph * 1.3) * 0.08; o.lamp.visible = ((t + o.ph) % 2.5) < 0.8; } });
   }
+  { // two round manhole covers in the yard, one with warm steam curling up out of its vent holes into the cold rain
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+    const steamTex = new THREE.CanvasTexture(c), puffs = [];
+    for (const [mx, mz, steam] of [[-8, -28, true], [14, -18, false]]) {
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.03, 28), M('#2a2c2f', { metalness: 0.7, roughness: 0.55 })); lid.position.set(mx, 0.015, mz); L.root.add(lid);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.03, 6, 28), M('#3a3c40', { metalness: 0.6, roughness: 0.6 })); rim.rotation.x = Math.PI / 2; rim.position.set(mx, 0.02, mz); L.root.add(rim);
+      for (const r of [0.14, 0.27, 0.38]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.008, 4, 28), M('#1b1c1e')); ring.rotation.x = Math.PI / 2; ring.position.set(mx, 0.032, mz); L.root.add(ring); }
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, hd = new THREE.Mesh(new THREE.CircleGeometry(0.025, 8), M('#070708')); hd.rotation.x = -Math.PI / 2; hd.position.set(mx + Math.cos(a) * 0.2, 0.0315, mz + Math.sin(a) * 0.2); L.root.add(hd); }
+      if (steam) for (let k = 0; k < 14; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, color: 0xd8dde2, transparent: true, opacity: 0, depthWrite: false })); sp.userData = { x: mx, z: mz, t: k / 14 }; L.root.add(sp); puffs.push(sp); }
+    }
+    L.anim.push(dt => { for (const sp of puffs) { const u = sp.userData; u.t = (u.t + dt * 0.28) % 1; const k = u.t;
+      sp.position.set(u.x + Math.sin(k * 5 + u.z) * 0.25 + k * 0.6, 0.1 + k * 2.6, u.z + Math.cos(k * 4) * 0.2); sp.scale.setScalar(0.35 + k * 1.4); sp.material.opacity = 0.32 * Math.sin(k * Math.PI); } });
+  }
   // rain puddles that mirror the lamps
   const pudM = M('#1c2631', { roughness: 0.03, metalness: 0.6, transparent: true, opacity: 0.6 });
   for (let i = 0; i < 40; i++) { const px = (Math.random() - 0.5) * 100, pz = (Math.random() - 0.5) * 95 + 2; const g = new THREE.CircleGeometry(1 + Math.random() * 2.2, 28); const pa = g.attributes.position; for (let k = 1; k < pa.count; k++) { const f = 0.75 + Math.random() * 0.4; pa.setX(k, pa.getX(k) * f * 1.4); pa.setY(k, pa.getY(k) * f); } const pd = new THREE.Mesh(g, pudM); pd.rotation.set(-Math.PI / 2, 0, Math.random() * 3); pd.position.set(px, 0.015, pz); pd.receiveShadow = true; L.root.add(pd); }
