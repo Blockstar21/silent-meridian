@@ -139,6 +139,10 @@ function buildSMG() {
   g.userData.slide = bolt; g.userData.mag = mag; g.userData.magY = mag.position.y;
   // grip with finger grooves, trigger guard and trigger
   const grip = new THREE.Mesh(prof([[-0.088, 0.002], [-0.048, 0.002], [-0.06, -0.04, -0.07, -0.11], [-0.075, -0.118], [-0.112, -0.112], [-0.11, -0.06, -0.088, 0.002]], 0.033, 0.006), d); g.add(grip);
+  { // stippled grip panels on both sides for a sure hold, and a rounded palm swell at the back
+    const panM = M('#1a1c1f', { roughness: 0.9, bumpMap: STIP, bumpScale: 0.0015 });
+    for (const sx of [-1, 1]) { const pn = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.06, 4, 10), panM); pn.rotation.x = -0.28; pn.scale.set(0.35, 1, 1.15); pn.position.set(sx * 0.0168, -0.058, -0.083); g.add(pn); }
+    const sw = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 10), panM); sw.scale.set(1.05, 1.9, 0.7); sw.rotation.x = -0.28; sw.position.set(0, -0.062, -0.104); g.add(sw); }
   for (let i = 0; i < 3; i++) { const fg = new THREE.Mesh(new THREE.CapsuleGeometry(0.0035, 0.024, 3, 6), M('#202327', { roughness: 0.7 })); fg.rotation.z = Math.PI / 2; fg.position.set(0, -0.03 - i * 0.025, -0.054 - i * 0.006); g.add(fg); }
   const tg = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.0035, 6, 16, Math.PI), m); tg.rotation.set(0, Math.PI / 2, Math.PI); tg.position.set(0, 0.0, -0.022); g.add(tg);
   const trig = new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.012, 2, 6), steel); trig.position.set(0, -0.004, -0.026); trig.rotation.x = 0.35; g.add(trig);
