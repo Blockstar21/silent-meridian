@@ -74,7 +74,7 @@ export class World {
 }
 
 // ---------------------------------------------------------------- shared materials
-function M(c, o = {}) { return noisy(new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o)), { scale: 1.3, amt: 0.09, rough: 0.1 }); }
+function M(c, o = {}) { return noisy(new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o)), { scale: 1.3, amt: 0.09, rough: 0.1, normal: 0.16 }); }
 const S = THREE.SRGBColorSpace;
 
 // ---------------------------------------------------------------- level builder
@@ -319,7 +319,7 @@ export class Level {
   mountains(n, r0, r1, snow) {
     // smooth ridges: subdivided domes pushed around by layered waves, snow on gentle slopes, rock on steep ones
     const nz = (x, y, z) => Math.sin(x * 1.7 + z * 0.6) * 0.5 + Math.sin(x * 3.1 - y * 2.3 + z * 1.3) * 0.25 + Math.sin(z * 5.3 + y * 4.1 - x) * 0.12 + Math.sin(x * 9 + z * 8) * 0.05;
-    const mat = noisy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), { scale: 0.9, amt: 0.1, rough: 0.06 });
+    const mat = noisy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), { scale: 0.9, amt: 0.1, rough: 0.06, normal: 0.12 });
     const snowC = new THREE.Color(snow ? '#eef2f7' : '#2c3640'), rockC = new THREE.Color(snow ? '#6b727b' : '#1f262d'), duskC = new THREE.Color(snow ? '#cfd8e3' : '#26303a');
     for (let i = 0; i < n; i++) {
       const a = i / n * Math.PI * 2 + Math.random() * 0.2, r = r0 + Math.random() * (r1 - r0);
