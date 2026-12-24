@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 
 export function gfxHigh(save, lowEnd) {
-  const g = (save.settings && save.settings.gfx) || 'auto';
+  const q = new URLSearchParams(location.search).get('gfx'); // ?gfx=phone or ?gfx=full overrides Options, for testing
+  const g = q || (save.settings && save.settings.gfx) || 'auto';
   return g === 'full' || (g === 'auto' && !lowEnd);
 }
 

@@ -3,6 +3,7 @@ import { noisy, setWet } from './noise.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tex } from './tex.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 
 // ---------------------------------------------------------------- collision world
 export class World {
@@ -80,6 +81,32 @@ const S = THREE.SRGBColorSpace;
 // ---------------------------------------------------------------- level builder
 export const LOW_END = typeof matchMedia !== 'undefined' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
 export class Level {
+  // planar reflection (Update 124, Full graphics only): a mirrored camera renders the scene above the water at half
+  // resolution every other frame, and the water blends that picture in by viewing angle (more at a glance, less looking
+  // straight down), bent by the waves. Phones keep the cheaper sky reflection the water already had.
+  reflectWater(water, key) {
+    const g = this.game; if (!g.hq || !g.reflectors) return;
+    const w = Math.max(256, Math.floor(innerWidth * 0.5)), h = Math.max(256, Math.floor(innerHeight * 0.5));
+    const rf = new Reflector(water.geometry, { textureWidth: w, textureHeight: h, clipBias: 0.003, multisample: 0 });
+    rf.position.copy(water.position); rf.quaternion.copy(water.quaternion); rf.updateMatrixWorld(true);
+    rf.userData.water = water; g.reflectors.push(rf);
+    const U = { tRefl: { value: rf.getRenderTarget().texture }, uRM: { value: rf.material.uniforms.textureMatrix.value } };
+    const prev = water.material.onBeforeCompile;
+    water.material.onBeforeCompile = (sh, r) => {
+      if (prev) prev(sh, r);
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = 'uniform mat4 uRM;\nvarying vec4 vReflUv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvReflUv = uRM * vec4(position, 1.0);');
+      sh.fragmentShader = 'uniform sampler2D tRefl;\nvarying vec4 vReflUv;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `{
+        vec4 ru = vReflUv; ru.xy += normal.xy * 0.035 * ru.w;
+        vec3 reflC = texture2DProj(tRefl, ru).rgb;
+        float fres = 0.12 + 0.7 * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, reflC, fres);
+      }
+      #include <tonemapping_fragment>`);
+    };
+    water.material.customProgramCacheKey = () => 'reflwater-' + key;
+    water.material.needsUpdate = true;
+  }
   constructor(game, mission) {
     this.game = game; this.mission = mission; mission.id = mission.id || 'm';
     this.scene = game.scene; this.world = new World(this.scene);
@@ -815,6 +842,7 @@ function buildDocks(L, diff) {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z += wv(position.xy) * smoothstep(-80.0, -30.0, position.y);'); };
     water.material.needsUpdate = true;
     L.anim.push(dt => { wu.value += dt; water.material.map.offset.x += dt * 0.01; water.material.map.offset.y += dt * 0.006; }); }
+  L.reflectWater(water, 'docks');
   // a pale line of foam where the swell slaps the quay wall
   { const fc = document.createElement('canvas'); fc.width = 256; fc.height = 32; const fg = fc.getContext('2d'); for (let i = 0; i < 900; i++) { const y = Math.random() ** 2 * 32; fg.fillStyle = `rgba(230,240,245,${0.5 * (1 - y / 32)})`; fg.beginPath(); fg.arc(Math.random() * 256, y, 0.6 + Math.random() * 1.8, 0, 7); fg.fill(); }
     const ft = new THREE.CanvasTexture(fc); ft.wrapS = THREE.RepeatWrapping; ft.repeat.set(30, 1);
@@ -1371,6 +1399,7 @@ function buildGardens(L, diff) {
   const water = new THREE.Mesh(new THREE.PlaneGeometry(120, 220), M('#ffffff', { map: tex.water(), color: '#6c74a8', roughness: 0.04, metalness: 0.7 }));
   water.material.map.repeat.set(14, 24); water.rotation.x = -Math.PI / 2; water.position.set(110, -0.6, 0); L.root.add(water);
   L.anim.push(dt => { water.material.map.offset.x += dt * 0.004; });
+  L.reflectWater(water, 'gardens');
   L.mesh(L.geo.rb(2, 1, 120, 0.3), M('#ffffff', { map: tex.concrete(), color: '#cdbfa6', roughness: 0.9 }), 51, 0.2, 0);
   L.world.box(51, 0, 2, 120, 1.2, 0, { see: false, ray: false }); L.world.box(56, 0, 6, 120, 3, 0, { ray: false, see: false });
   { // reeds and cattails standing in the shallows below the wall, and lily pads drifting off them

@@ -8,7 +8,7 @@ import { loadSave, writeSave, missionRec } from './save.js';
 import { gfxHigh, softShadows } from './fx.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 123';
+const BUILD = 'Update 124';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -30,7 +30,7 @@ addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- game state
 const game = {
-  scene: null, world: null, level: null, player: null, guards: [], mission: MISSIONS[0], diff: 0, mods: save.mods,
+  scene: null, world: null, level: null, reflectors: [], hq: false, player: null, guards: [], mission: MISSIONS[0], diff: 0, mods: save.mods,
   alarm: { on: false, t: 0, count: 0, spawned: 0 }, running: false, paused: true, t: 0,
   stats: null, objectives: [], fx: [], decals: [], gadgets: { emp: 2, scanT: 0, scanCd: 0 },
   toast, noise, tracer, hurtPlayer, triggerAlarm, nearestPanel, onSpotted, onGuardDown, panOf, casing
@@ -227,6 +227,7 @@ function startMission(mi, diff, vr = false) { clearHeld();
   sun.castShadow = true; const sz = lowEnd ? 1024 : 2048; sun.shadow.mapSize.set(sz, sz);
   const sc = sun.shadow.camera; sc.left = sc.bottom = -35; sc.right = sc.top = 35; sc.near = 1; sc.far = 160; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = softOK ? 2.2 : 1;
   scene.add(sun); scene.add(sun.target); game.sun = sun; game.sunOff = sun.position.clone();
+  game.hq = HQ; game.reflectors.forEach(r => { r.getRenderTarget().dispose(); r.material.dispose(); }); game.reflectors = [];
   const L = new Level(game, m); game.level = L; game.world = L.world;
   const objs = m.build(L, diff);
   game.objectives = objs.map(o => Object.assign({ done: false, failed: false }, o));
@@ -931,6 +932,7 @@ function frame() {
     }
   }
   if (game.running) game.player.view.visible = !vrOn;
+  if (game.scene && game.reflectors.length && !renderer.xr.isPresenting && ((perf.rframe = (perf.rframe || 0) + 1) & 1)) for (const r of game.reflectors) { const wm = r.userData.water; wm.visible = false; r.onBeforeRender(renderer, game.scene, camera); wm.visible = true; }
   if (game.scene) renderer.render(game.scene, camera);
 }
 
