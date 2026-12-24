@@ -1195,6 +1195,17 @@ function buildQuarry(L, diff) {
     for (let k = 0; k < 6; k++) { const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.26, 4, 8), k % 2 ? band : coneM); seg.rotation.z = Math.PI / 2; seg.scale.set(1, 1, 0.35); seg.position.set(-0.85 + k * 0.34, 0.9, 0); bar.add(seg); }
     for (const sx of [-0.8, 0.8]) for (const sz of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 1.0, 6), baseM); leg.position.set(sx, 0.46, sz * 0.12); leg.rotation.x = sz * 0.25; bar.add(leg); }
   }
+  { // a few prickly pear cacti in the scrub round the edge of the pit: flat rounded pads branching from one another, with a couple of red fruits on the top pads
+    const padM = M('#5f7a45', { roughness: 0.85 }), fruitM = M('#a8343a', { roughness: 0.6 });
+    const padG = new THREE.SphereGeometry(0.22, 14, 10); padG.scale(1, 1.25, 0.28);
+    for (const [cx, cz, sd] of [[-24, 18, 1], [26, 24, 2], [-30, -6, 3], [18, -26, 4]]) {
+      const c = new THREE.Group(); c.position.set(cx, 0, cz); c.rotation.y = sd; L.root.add(c);
+      const grow = (parent, depth, y, ang) => { const p = new THREE.Mesh(padG, padM); p.position.set(0, y, 0); p.rotation.z = ang; parent.add(p);
+        if (depth < 2) for (const a of [-0.55, 0.5]) { if (((sd + depth) * 7 + a * 10) % 3 > 2.2) continue; const sub = new THREE.Group(); sub.position.set(Math.sin(-ang) * 0.24, y + Math.cos(ang) * 0.24, 0); sub.rotation.y = a * 1.6; parent.add(sub); grow(sub, depth + 1, 0.18, ang + a); }
+        else { const f = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), fruitM); f.scale.set(1, 1.3, 1); f.position.set(Math.sin(-ang) * 0.27, y + Math.cos(ang) * 0.27, 0); parent.add(f); } };
+      grow(c, 0, 0.26, 0);
+    }
+  }
   // conveyor on trestles up to the crusher
   {
     const dk = M('#3a3d42', { metalness: 0.5, roughness: 0.5 }), belt = M('#1d1e20', { roughness: 0.9 });
