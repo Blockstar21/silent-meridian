@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { noisy, setWet, setCaustics, tickCaustics } from './noise.js';
+import { noisy, setWet, setCaustics, tickCaustics, setRim } from './noise.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tex } from './tex.js';
@@ -626,7 +626,7 @@ export const DIFFS = [
 ];
 
 function buildWhiteout(L, diff) {
-  setWet(0); // how much of the ground can show wet, glossy patches in this mission
+  setRim(0.55, 0.66, 0.85, 0.35); setWet(0); // how much of the ground can show wet, glossy patches in this mission
   const g = L.game;
   L.ground(tex.snow(), 70, '#ffffff', 0.92);
   L.mountains(18, 125, 185, true);
@@ -829,7 +829,7 @@ function buildWhiteout(L, diff) {
 }
 
 function buildDocks(L, diff) {
-  setWet(1); // how much of the ground can show wet, glossy patches in this mission
+  setRim(0.45, 0.58, 0.85, 0.55); setWet(1); // how much of the ground can show wet, glossy patches in this mission
   L.ground(tex.asphalt(), 26, '#c4c9ce', 0.3, 0.18);
   L.weather('rain');
   // water and quay edge to the north
@@ -1134,7 +1134,7 @@ function haulTruck(L, x, z, ry, label) {
   return t;
 }
 function buildQuarry(L, diff) {
-  setWet(0); // how much of the ground can show wet, glossy patches in this mission
+  setRim(1.0, 0.62, 0.35, 0.4); setWet(0); // how much of the ground can show wet, glossy patches in this mission
   L.ground(tex.sand(), 30, '#f1d2a8', 0.96);
   L.weather('dust');
   L.mountains(14, 120, 180, false);
@@ -1391,7 +1391,7 @@ function stringLights(L, pts) {
   for (const p of pts) { const pole = L.mesh(new THREE.CylinderGeometry(0.05, 0.07, p[1], 8), M('#2a2420', { roughness: 0.6 }), p[0], p[1] / 2, p[2], 0, false); }
 }
 function buildGardens(L, diff) {
-  setWet(0.35); // how much of the ground can show wet, glossy patches in this mission
+  setRim(0.7, 0.6, 0.9, 0.5); setWet(0.35); // how much of the ground can show wet, glossy patches in this mission
   L.ground(tex.grass(), 34, '#9ab27a', 0.96);
   L.weather('fireflies');
   L.mats.leaf = M('#ffffff', { map: tex.grass(), color: '#6c8f4c', roughness: 0.9 });

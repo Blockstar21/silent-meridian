@@ -22,6 +22,11 @@ export function setWet(v) { NZ.wet.value = v; NZ.cn.value = 0; }
 // It is a cheap pattern in the same pass, so phones keep it. tickCaustics(dt) moves it.
 export function setCaustics(zones) { zones.slice(0, 3).forEach((z, i) => { NZ.cz.value[i].set(z[0], z[1], z[2], z[3]); NZ.cy.value[i].set(z[4], z[5]); }); NZ.cn.value = Math.min(3, zones.length); }
 export function tickCaustics(dt) { NZ.ct.value += dt; }
+// Update 126: fresnel rim light. Guards get a thin glow along their outline, strongest where their surface turns away
+// from the camera, tinted to the mission's main light (cold moonlight, warm sunset), so they stand out from dark
+// backgrounds. Cheap, so phones keep it. setRim(r, g, b, strength) per mission.
+NZ.rim = { value: new THREE.Vector4(0.5, 0.6, 0.8, 0.5) };
+export function setRim(r, g, b, s) { NZ.rim.value.set(r, g, b, s); }
 const LOW = typeof matchMedia !== 'undefined' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
 
 const GLSL = `
@@ -29,6 +34,7 @@ uniform vec4 uNz; // x: scale, y: colour amount, z: roughness amount, w: normal 
 uniform vec2 uNz2; // x: metal edge wear (0 or 1), y: 1 when this material can get wet patches
 uniform float uWet;
 uniform float uAO;
+uniform vec4 uRim;
 uniform vec4 uCz[3];
 uniform vec2 uCy[3];
 uniform int uCn;
@@ -63,13 +69,14 @@ export function noisy(m, o = {}) {
   const u2 = new THREE.Vector2((m.metalness ?? 0) > 0.35 ? 1 : 0, obj ? 0 : (o.wet ?? 1));
   m.userData.nz = u;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uNz = { value: u }; sh.uniforms.uNz2 = { value: u2 }; sh.uniforms.uWet = NZ.wet; sh.uniforms.uAO = { value: o.ao ?? 1 }; sh.uniforms.uSSS = { value: u3 }; sh.uniforms.uCz = NZ.cz; sh.uniforms.uCy = NZ.cy; sh.uniforms.uCn = obj ? { value: 0 } : NZ.cn; sh.uniforms.uCt = NZ.ct;
+    sh.uniforms.uNz = { value: u }; sh.uniforms.uNz2 = { value: u2 }; sh.uniforms.uWet = NZ.wet; sh.uniforms.uAO = { value: o.ao ?? 1 }; sh.uniforms.uSSS = { value: u3 }; sh.uniforms.uCz = NZ.cz; sh.uniforms.uCy = NZ.cy; sh.uniforms.uCn = obj ? { value: 0 } : NZ.cn; sh.uniforms.uCt = NZ.ct; sh.uniforms.uRim = o.rim ? NZ.rim : { value: new THREE.Vector4() };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vNzP;\nvarying float vNzUp;\nvarying vec3 vNzN;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvNzUp = normalize(mat3(modelMatrix) * objectNormal).y;\nvNzN = normalize(normalMatrix * objectNormal);\n' + (obj
         ? 'vNzP = transformed;'
         : '#ifdef USE_INSTANCING\n vNzP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\n vNzP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif'));
     sh.fragmentShader = (LOW ? '#define NZ_LOW\n' : '') + sh.fragmentShader
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (uRim.w > 0.0) { float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0); totalEmissiveRadiance += uRim.rgb * rimF * uRim.w; }')
       .replace('#include <common>', '#include <common>\n' + GLSL)
       .replace('#include <map_fragment>', `#include <map_fragment>
   vec3 nzp = vNzP * uNz.x;
