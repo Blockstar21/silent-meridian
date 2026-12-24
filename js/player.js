@@ -194,6 +194,12 @@ function buildSMG() {
   const base = new THREE.Mesh(prof([[-0.04, 0.078], [0.02, 0.078], [0.012, 0.086], [-0.032, 0.086], [-0.04, 0.078]], 0.03, 0.003), m); g.add(base);
   const hood = new THREE.Mesh(new THREE.TorusGeometry(0.0165, 0.0045, 8, 24), m); hood.position.set(0, 0.098, -0.022); hood.scale.set(1.1, 1, 1); g.add(hood);
   const hood2 = hood.clone(); hood2.position.z = 0.0; g.add(hood2);
+  { // the sight's brightness dial with grip ridges on the right, a battery cap on the left, and a lens rim catching the light
+    const km = M('#202327', { metalness: 0.6, roughness: 0.4 });
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.006, 16), km); dial.rotation.z = Math.PI / 2; dial.position.set(0.021, 0.092, -0.011); g.add(dial);
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, r = new THREE.Mesh(new THREE.CapsuleGeometry(0.0007, 0.005, 2, 4), km); r.rotation.z = Math.PI / 2; r.position.set(0.021, 0.092 + Math.sin(a) * 0.0062, -0.011 + Math.cos(a) * 0.0062); g.add(r); }
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0058, 0.0058, 0.004, 14), M('#2a2d31', { metalness: 0.5, roughness: 0.5 })); cap.rotation.z = Math.PI / 2; cap.position.set(-0.0205, 0.092, -0.011); g.add(cap);
+    const slot = new THREE.Mesh(new THREE.CapsuleGeometry(0.0006, 0.006, 2, 4), M('#0a0b0c')); slot.rotation.x = Math.PI / 2; slot.position.set(-0.0228, 0.092, -0.011); g.add(slot); }
   for (const sx of [-1, 1]) { const strut = new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.016, 3, 6), m); strut.rotation.x = Math.PI / 2; strut.position.set(sx * 0.018, 0.096, -0.011); g.add(strut); }
   const glass = new THREE.Mesh(new THREE.CircleGeometry(0.0158, 20), new THREE.MeshStandardMaterial({ color: '#6fb6c4', metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.22, depthWrite: false })); glass.position.set(0, 0.098, -0.002); glass.rotation.y = Math.PI; g.add(glass);
   const lens = new THREE.Mesh(new THREE.CircleGeometry(0.0022, 12), M('#ff3a3a', { emissive: '#ff2a2a', emissiveIntensity: 2 })); lens.position.set(0, 0.095, -0.031); lens.rotation.y = Math.PI; g.add(lens);
