@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { noisy, setWet } from './noise.js';
+import { noisy, setWet, setCaustics, tickCaustics } from './noise.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tex } from './tex.js';
@@ -843,6 +843,7 @@ function buildDocks(L, diff) {
     water.material.needsUpdate = true;
     L.anim.push(dt => { wu.value += dt; water.material.map.offset.x += dt * 0.01; water.material.map.offset.y += dt * 0.006; }); }
   L.reflectWater(water, 'docks');
+  setCaustics([[-75, -56, 75, -52.5, -1.1, 0.4]]); L.anim.push(tickCaustics); // the quay wall above the swell
   // a pale line of foam where the swell slaps the quay wall
   { const fc = document.createElement('canvas'); fc.width = 256; fc.height = 32; const fg = fc.getContext('2d'); for (let i = 0; i < 900; i++) { const y = Math.random() ** 2 * 32; fg.fillStyle = `rgba(230,240,245,${0.5 * (1 - y / 32)})`; fg.beginPath(); fg.arc(Math.random() * 256, y, 0.6 + Math.random() * 1.8, 0, 7); fg.fill(); }
     const ft = new THREE.CanvasTexture(fc); ft.wrapS = THREE.RepeatWrapping; ft.repeat.set(30, 1);
@@ -1400,6 +1401,7 @@ function buildGardens(L, diff) {
   water.material.map.repeat.set(14, 24); water.rotation.x = -Math.PI / 2; water.position.set(110, -0.6, 0); L.root.add(water);
   L.anim.push(dt => { water.material.map.offset.x += dt * 0.004; });
   L.reflectWater(water, 'gardens');
+  setCaustics([[-4.5, -4.5, 4.5, 4.5, 0.62, 1.2], [47, -110, 53, 110, -0.6, 0.6]]); L.anim.push(tickCaustics); // fountain basin, lake wall
   L.mesh(L.geo.rb(2, 1, 120, 0.3), M('#ffffff', { map: tex.concrete(), color: '#cdbfa6', roughness: 0.9 }), 51, 0.2, 0);
   L.world.box(51, 0, 2, 120, 1.2, 0, { see: false, ray: false }); L.world.box(56, 0, 6, 120, 3, 0, { ray: false, see: false });
   { // reeds and cattails standing in the shallows below the wall, and lily pads drifting off them

@@ -14,8 +14,14 @@ const OFF = typeof location !== 'undefined' && /nonoise/.test(location.search);
 // ring around their base. It mostly cuts the indirect (ambient) light, with a lighter touch on direct light.
 // Update 120: roughness maps. Shine now varies across a surface: wet patches on rain-soaked ground, worn bright
 // edges on metal, and the noise still breaks up roughness everywhere. setWet() sets how wet the current mission is.
-export const NZ = { wet: { value: 0 } };
-export function setWet(v) { NZ.wet.value = v; }
+export const NZ = { wet: { value: 0 }, cz: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
+  cy: { value: [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] }, cn: { value: 0 }, ct: { value: 0 } };
+export function setWet(v) { NZ.wet.value = v; NZ.cn.value = 0; }
+// Update 125: water caustics. Up to three boxes (minX, minZ, maxX, maxZ, water height, top height) where the level's
+// surfaces get a drifting web of light thrown up by the water: the fountain basin, the lake wall, the quay wall.
+// It is a cheap pattern in the same pass, so phones keep it. tickCaustics(dt) moves it.
+export function setCaustics(zones) { zones.slice(0, 3).forEach((z, i) => { NZ.cz.value[i].set(z[0], z[1], z[2], z[3]); NZ.cy.value[i].set(z[4], z[5]); }); NZ.cn.value = Math.min(3, zones.length); }
+export function tickCaustics(dt) { NZ.ct.value += dt; }
 const LOW = typeof matchMedia !== 'undefined' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
 
 const GLSL = `
@@ -23,6 +29,10 @@ uniform vec4 uNz; // x: scale, y: colour amount, z: roughness amount, w: normal 
 uniform vec2 uNz2; // x: metal edge wear (0 or 1), y: 1 when this material can get wet patches
 uniform float uWet;
 uniform float uAO;
+uniform vec4 uCz[3];
+uniform vec2 uCy[3];
+uniform int uCn;
+uniform float uCt;
 uniform vec4 uSSS; // subsurface scattering: rgb tint of light passing through skin, w strength
 varying vec3 vNzP;
 varying float vNzUp;
@@ -53,7 +63,7 @@ export function noisy(m, o = {}) {
   const u2 = new THREE.Vector2((m.metalness ?? 0) > 0.35 ? 1 : 0, obj ? 0 : (o.wet ?? 1));
   m.userData.nz = u;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uNz = { value: u }; sh.uniforms.uNz2 = { value: u2 }; sh.uniforms.uWet = NZ.wet; sh.uniforms.uAO = { value: o.ao ?? 1 }; sh.uniforms.uSSS = { value: u3 };
+    sh.uniforms.uNz = { value: u }; sh.uniforms.uNz2 = { value: u2 }; sh.uniforms.uWet = NZ.wet; sh.uniforms.uAO = { value: o.ao ?? 1 }; sh.uniforms.uSSS = { value: u3 }; sh.uniforms.uCz = NZ.cz; sh.uniforms.uCy = NZ.cy; sh.uniforms.uCn = obj ? { value: 0 } : NZ.cn; sh.uniforms.uCt = NZ.ct;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vNzP;\nvarying float vNzUp;\nvarying vec3 vNzN;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvNzUp = normalize(mat3(modelMatrix) * objectNormal).y;\nvNzN = normalize(normalMatrix * objectNormal);\n' + (obj
@@ -75,6 +85,23 @@ export function noisy(m, o = {}) {
   if (uWet > 0.0 && uNz2.y > 0.0) { float wp = smoothstep(0.52, 0.6, nzN(vNzP * uNz.x * 0.35 + 5.0)) * smoothstep(0.55, 0.9, vNzUp) * uWet * uNz2.y;
     roughnessFactor = mix(roughnessFactor, 0.07, wp); diffuseColor.rgb *= 1.0 - 0.28 * wp; }`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+  // water caustics (Update 125): a moving web of light inside each caustic zone, brightest just above the water
+  for (int ci = 0; ci < 3; ci++) {
+    if (ci >= uCn) break;
+    vec4 cz = uCz[ci]; vec2 cy = uCy[ci];
+    if (vNzP.x > cz.x && vNzP.x < cz.z && vNzP.z > cz.y && vNzP.z < cz.w && vNzP.y > cy.x - 0.6 && vNzP.y < cy.y) {
+      vec3 cp = vec3(vNzP.x + vNzP.y * 0.7, vNzP.z - vNzP.y * 0.4, 0.0) * 1.7;
+      float c1 = 1.0 - abs(nzN(cp + vec3(uCt * 0.35, uCt * 0.2, uCt * 0.3)) * 2.0 - 1.0);
+      float c2 = 1.0 - abs(nzN(cp * 1.3 + vec3(-uCt * 0.25, uCt * 0.3, 4.0 + uCt * 0.2)) * 2.0 - 1.0);
+      float cc = pow(min(c1, c2), 5.0);
+      float fall = 1.0 - smoothstep(0.0, cy.y - cy.x, abs(vNzP.y - cy.x));
+      vec3 lit = vec3(0.3, 0.42, 0.45);
+#if NUM_DIR_LIGHTS > 0
+      lit += directionalLights[ 0 ].color * 0.5;
+#endif
+      reflectedLight.directDiffuse += cc * fall * 0.9 * lit * diffuseColor.rgb;
+    }
+  }
   // subsurface scattering (Update 123): light wraps softly past the shadow line on skin with a warm red tint,
   // and thin parts such as ears glow when the moon or sun is behind them
 #if NUM_DIR_LIGHTS > 0
