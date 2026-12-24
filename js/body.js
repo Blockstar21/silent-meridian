@@ -314,6 +314,11 @@ export function buildHuman(styleName, seed, flashTex) {
     if (st.tie) { // a white shirt cuff showing past the jacket sleeve, with a small cufflink
       const sc = M(new THREE.CylinderGeometry(0.041, 0.043, 0.03, 18, 1, true), mat('#ece8e0', { roughness: 0.6, side: THREE.DoubleSide }), wr, 0, 0.045, 0);
       M(new THREE.SphereGeometry(0.006, 8, 6), mat('#c9a24a', { metalness: 0.9, roughness: 0.3 }), wr, side * 0.038, 0.045, 0.012); }
+    if (st.tie && side < 0) { // a slim dress watch on the left wrist: a leather strap, a round steel case and a pale dial with a crown
+      const band = M(new THREE.TorusGeometry(0.037, 0.0045, 6, 22), mat('#2a1a12', { roughness: 0.7 }), wr, 0, 0.022, 0); band.rotation.x = Math.PI / 2; band.scale.set(1, 1.15, 1);
+      const cs = M(new THREE.CylinderGeometry(0.012, 0.012, 0.005, 20), mat('#c8ccd0', { metalness: 0.95, roughness: 0.2 }), wr, 0, 0.022, 0.039); cs.rotation.x = Math.PI / 2;
+      const dial = M(new THREE.CircleGeometry(0.0098, 20), mat('#ece6d8', { roughness: 0.3 }), wr, 0, 0.022, 0.0418);
+      M(new THREE.CylinderGeometry(0.0016, 0.0016, 0.004, 6), mat('#c8ccd0', { metalness: 0.95, roughness: 0.2 }), wr, 0.013, 0.022, 0.039).rotation.z = Math.PI / 2; }
     M(g.palm, glove, wr, 0, -0.045, 0.004);
     { const kb = M(new THREE.CapsuleGeometry(0.008, 0.05, 3, 8), glove, wr, 0, -0.072, 0.016); kb.rotation.z = Math.PI / 2; kb.scale.set(1, 1, 0.8); // knuckle ridge
       const cuff = M(new THREE.CylinderGeometry(0.036, 0.04, 0.028, 16, 1, true), glove, wr, 0, -0.006, 0.0); cuff.material = glove; cuff.scale.set(1, 1, 0.75); }
