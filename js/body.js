@@ -207,6 +207,12 @@ export function buildHuman(styleName, seed, flashTex) {
       const trim = M(new THREE.TorusGeometry(0.168, 0.007, 6, 40), webM, torso, 0, 0.14, 0); trim.rotation.x = Math.PI / 2; trim.scale.set(1, 0.95, 1); }
     for (const sx of [-1, 1]) { const st = M(new THREE.TorusGeometry(0.15, 0.018, 8, 20, Math.PI), vest, torso, sx * 0.11, 0.44, 0); st.rotation.set(0, Math.PI / 2, 0); st.scale.set(1, 0.55, 1); }
     const r = M(g.radio, gunD, torso, 0.12, 0.38, 0.135); r.rotation.z = 0.2; M(g.antenna, gunD, torso, 0.14, 0.48, 0.13);
+    { // a coiled cord from the radio up to a speaker-mic clipped on the shoulder strap
+      const pts = []; for (let k = 0; k <= 60; k++) { const t = k / 60, a = t * Math.PI * 2 * 9, rr = 0.007;
+        pts.push(new THREE.Vector3(0.12 + t * 0.005 + Math.cos(a) * rr, 0.42 + t * 0.085, 0.14 - t * 0.012 + Math.sin(a) * rr)); }
+      M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.0018, 4, false), mat('#141518', { roughness: 0.5 }), torso);
+      const mic = M(new THREE.CapsuleGeometry(0.014, 0.026, 4, 10), gunD, torso, 0.125, 0.52, 0.126); mic.scale.set(1.2, 1, 0.6);
+      M(new THREE.CylinderGeometry(0.009, 0.009, 0.003, 12), mat('#2c2f33', { roughness: 0.8 }), torso, 0.125, 0.52, 0.135).rotation.x = Math.PI / 2; }
   } else {
     if (st.tie) { // a V of white shirt between the lapels, a knotted tie, a pocket square and an earpiece
       const shirt = new THREE.Shape(); shirt.moveTo(-0.055, 0.17); shirt.lineTo(0.055, 0.17); shirt.lineTo(0.004, -0.13); shirt.lineTo(-0.004, -0.13); shirt.closePath();
