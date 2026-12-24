@@ -169,7 +169,8 @@ export function buildHuman(styleName, seed, flashTex) {
   const g = geos();
   const st = STYLES[styleName] || STYLES.dock;
   const skinC = SKINS[seed % SKINS.length];
-  const skin = mat('#ffffff', { map: tex.skin(skinC, skinC), roughness: 0.52 });
+  const skin = mat('#ffffff', { map: tex.skin(skinC, skinC), roughness: 0.46 });
+  if (skin.userData.nz) { skin.userData.nz.x = 140; skin.userData.nz.z = 0.14; skin.userData.nz.w = 0.05; } // skin: fine pores, an uneven sheen across the face
   const suit = mat('#ffffff', { map: tex.fabric(st.suit, styleName + 's'), roughness: 0.92 });
   const pants = mat('#ffffff', { map: tex.fabric(st.pants, styleName + 'p'), roughness: 0.92 });
   const vest = mat(st.vest, { map: tex.fabric(st.vest, styleName + 'v'), roughness: 0.8 });

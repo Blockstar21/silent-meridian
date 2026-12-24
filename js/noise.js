@@ -7,11 +7,19 @@
 import * as THREE from 'three';
 
 const OFF = typeof location !== 'undefined' && /nonoise/.test(location.search);
+// Update 120: roughness maps. Shine now varies across a surface: wet patches on rain-soaked ground, worn bright
+// edges on metal, and the noise still breaks up roughness everywhere. setWet() sets how wet the current mission is.
+export const NZ = { wet: { value: 0 } };
+export function setWet(v) { NZ.wet.value = v; }
 const LOW = typeof matchMedia !== 'undefined' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
 
 const GLSL = `
 uniform vec4 uNz; // x: scale, y: colour amount, z: roughness amount, w: normal (relief) strength
+uniform vec2 uNz2; // x: metal edge wear (0 or 1), y: 1 when this material can get wet patches
+uniform float uWet;
 varying vec3 vNzP;
+varying float vNzUp;
+varying vec3 vNzN;
 float nzH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float nzN(vec3 x) {
   vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -33,12 +41,13 @@ export function noisy(m, o = {}) {
   if (OFF || !m || !m.isMeshStandardMaterial) return m;
   const u = new THREE.Vector4(o.scale ?? 1.3, o.amt ?? 0.08, o.rough ?? 0.08, o.normal ?? 0.6);
   const obj = o.space === 'obj';
+  const u2 = new THREE.Vector2((m.metalness ?? 0) > 0.35 ? 1 : 0, obj ? 0 : (o.wet ?? 1));
   m.userData.nz = u;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uNz = { value: u };
+    sh.uniforms.uNz = { value: u }; sh.uniforms.uNz2 = { value: u2 }; sh.uniforms.uWet = NZ.wet;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vNzP;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\n' + (obj
+      .replace('#include <common>', '#include <common>\nvarying vec3 vNzP;\nvarying float vNzUp;\nvarying vec3 vNzN;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvNzUp = normalize(mat3(modelMatrix) * objectNormal).y;\nvNzN = normalize(normalMatrix * objectNormal);\n' + (obj
         ? 'vNzP = transformed;'
         : '#ifdef USE_INSTANCING\n vNzP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\n vNzP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif'));
     sh.fragmentShader = (LOW ? '#define NZ_LOW\n' : '') + sh.fragmentShader
@@ -49,7 +58,13 @@ export function noisy(m, o = {}) {
   float nzl = nzN(nzp * 0.11 + 19.0);
   diffuseColor.rgb *= 1.0 + (nzv - 0.5) * 2.0 * uNz.y + (nzl - 0.5) * 1.6 * uNz.y;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-  roughnessFactor = clamp(roughnessFactor + (nzv - 0.5) * 2.0 * uNz.z, 0.03, 1.0);`)
+  roughnessFactor = clamp(roughnessFactor + (nzv - 0.5) * 2.0 * uNz.z, 0.03, 1.0);
+  // worn metal: bevels and corners (where the surface normal bends fast) rub shiny and a little brighter
+  if (uNz2.x > 0.5) { float edge = clamp(length(fwidth(vNzN)) * 6.0, 0.0, 1.0) * (0.6 + nzv * 0.8);
+    roughnessFactor *= 1.0 - 0.55 * edge; diffuseColor.rgb *= 1.0 + 0.3 * edge; }
+  // wet ground: puddle-sized patches on upward-facing surfaces go dark and glossy when the mission is wet
+  if (uWet > 0.0 && uNz2.y > 0.0) { float wp = smoothstep(0.52, 0.6, nzN(vNzP * uNz.x * 0.35 + 5.0)) * smoothstep(0.55, 0.9, vNzUp) * uWet * uNz2.y;
+    roughnessFactor = mix(roughnessFactor, 0.07, wp); diffuseColor.rgb *= 1.0 - 0.28 * wp; }`)
       // normal mapping from the same noise: the relief is the noise height, so light catches exactly where the colour varies
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   if (uNz.w > 0.0) {
