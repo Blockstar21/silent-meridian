@@ -8,7 +8,7 @@ import { loadSave, writeSave, missionRec } from './save.js';
 import { gfxHigh, softShadows } from './fx.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 122';
+const BUILD = 'Update 123';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;

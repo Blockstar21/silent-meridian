@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 
 const OFF = typeof location !== 'undefined' && /nonoise/.test(location.search);
+// Update 123: subsurface scattering on skin (see uSSS).
 // Update 121: ambient occlusion, built into each surface instead of a full-screen pass (which would cost phones far
 // more): on people, hands and weapons, faces that turn downward (under chins, collars, vest edges, between fingers)
 // darken softly; in the levels, walls and props darken where they meet the ground, and the ground darkens in a soft
@@ -22,6 +23,7 @@ uniform vec4 uNz; // x: scale, y: colour amount, z: roughness amount, w: normal 
 uniform vec2 uNz2; // x: metal edge wear (0 or 1), y: 1 when this material can get wet patches
 uniform float uWet;
 uniform float uAO;
+uniform vec4 uSSS; // subsurface scattering: rgb tint of light passing through skin, w strength
 varying vec3 vNzP;
 varying float vNzUp;
 varying vec3 vNzN;
@@ -46,10 +48,12 @@ export function noisy(m, o = {}) {
   if (OFF || !m || !m.isMeshStandardMaterial) return m;
   const u = new THREE.Vector4(o.scale ?? 1.3, o.amt ?? 0.08, o.rough ?? 0.08, o.normal ?? 0.6);
   const obj = o.space === 'obj';
+  const u3 = new THREE.Vector4(...(o.sss || [1, 0.35, 0.25, 0]));
+  m.userData.sss = u3;
   const u2 = new THREE.Vector2((m.metalness ?? 0) > 0.35 ? 1 : 0, obj ? 0 : (o.wet ?? 1));
   m.userData.nz = u;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uNz = { value: u }; sh.uniforms.uNz2 = { value: u2 }; sh.uniforms.uWet = NZ.wet; sh.uniforms.uAO = { value: o.ao ?? 1 };
+    sh.uniforms.uNz = { value: u }; sh.uniforms.uNz2 = { value: u2 }; sh.uniforms.uWet = NZ.wet; sh.uniforms.uAO = { value: o.ao ?? 1 }; sh.uniforms.uSSS = { value: u3 };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vNzP;\nvarying float vNzUp;\nvarying vec3 vNzN;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvNzUp = normalize(mat3(modelMatrix) * objectNormal).y;\nvNzN = normalize(normalMatrix * objectNormal);\n' + (obj
@@ -71,6 +75,18 @@ export function noisy(m, o = {}) {
   if (uWet > 0.0 && uNz2.y > 0.0) { float wp = smoothstep(0.52, 0.6, nzN(vNzP * uNz.x * 0.35 + 5.0)) * smoothstep(0.55, 0.9, vNzUp) * uWet * uNz2.y;
     roughnessFactor = mix(roughnessFactor, 0.07, wp); diffuseColor.rgb *= 1.0 - 0.28 * wp; }`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+  // subsurface scattering (Update 123): light wraps softly past the shadow line on skin with a warm red tint,
+  // and thin parts such as ears glow when the moon or sun is behind them
+#if NUM_DIR_LIGHTS > 0
+  if (uSSS.w > 0.0) {
+    vec3 sL = directionalLights[ 0 ].direction; vec3 sC = directionalLights[ 0 ].color;
+    float ndl = dot(normal, sL);
+    float wrapD = max(0.0, (ndl + 0.55) / 1.55) - max(0.0, ndl);
+    float back = pow(clamp(dot(normalize(vViewPosition), -sL), 0.0, 1.0), 4.0) * 0.6;
+    reflectedLight.directDiffuse += (wrapD + back) * uSSS.w * sC * uSSS.rgb * diffuseColor.rgb;
+    reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(1.07, 0.97, 0.93), uSSS.w);
+  }
+#endif
   {
     float ao = 1.0;
     ${obj

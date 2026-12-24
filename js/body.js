@@ -170,7 +170,7 @@ export function buildHuman(styleName, seed, flashTex) {
   const st = STYLES[styleName] || STYLES.dock;
   const skinC = SKINS[seed % SKINS.length];
   const skin = mat('#ffffff', { map: tex.skin(skinC, skinC), roughness: 0.46 });
-  if (skin.userData.nz) { skin.userData.nz.x = 140; skin.userData.nz.z = 0.14; skin.userData.nz.w = 0.05; } // skin: fine pores, an uneven sheen across the face
+  if (skin.userData.nz) { skin.userData.nz.x = 140; skin.userData.nz.z = 0.14; skin.userData.nz.w = 0.05; } if (skin.userData.sss) skin.userData.sss.set(1.0, 0.32, 0.22, 0.85); // skin: fine pores, an uneven sheen across the face
   const suit = mat('#ffffff', { map: tex.fabric(st.suit, styleName + 's'), roughness: 0.92 });
   const pants = mat('#ffffff', { map: tex.fabric(st.pants, styleName + 'p'), roughness: 0.92 });
   const vest = mat(st.vest, { map: tex.fabric(st.vest, styleName + 'v'), roughness: 0.8 });
@@ -178,6 +178,7 @@ export function buildHuman(styleName, seed, flashTex) {
   const boot = mat(st.boots, { roughness: 0.55 });
   const shoeM = mat(st.boots, { roughness: 0.18, metalness: 0.15 }), laceM = mat('#2a2622', { roughness: 0.9 }), laceG = new THREE.CapsuleGeometry(0.004, 0.05, 2, 6);
   const glove = mat(st.glove, { roughness: 0.65 });
+  if (st.tie && glove.userData.sss) glove.userData.sss.set(1.0, 0.32, 0.22, 0.7); // the suited guards' bare hands
   const gunM = mat('#2a2e33', { roughness: 0.42, metalness: 0.6, map: tex.metal() });
   const gunD = mat('#15171a', { roughness: 0.6, metalness: 0.2 });
   const eyeW = mat('#f2efe9', { roughness: 0.25 });
