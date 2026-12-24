@@ -672,6 +672,14 @@ function buildWhiteout(L, diff) {
   const cw = new THREE.Mesh(L.geo.rb(2.05, 0.6, 1.6, 0.15), L.mats.glass); cw.position.set(0, 2.5, -0.5); sc.add(cw);
   for (const s of [-1, 1]) { const trk = new THREE.Mesh(L.geo.rb(0.6, 0.8, 4.4, 0.35), L.mats.rubber); trk.position.set(s * 1.2, 0.45, 0); trk.castShadow = true; sc.add(trk); for (let i = -1.6; i <= 1.6; i += 0.8) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.62, 14), L.mats.dark); w.rotation.z = Math.PI / 2; w.position.set(s * 1.2, 0.42, i); sc.add(w); } }
   L.world.box(-19, -22, 3.2, 4.6, 2.9);
+  { // frozen puddles in the snow around the base: glassy blue-grey ice with a soft frosted rim and fine cracks across it
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+    const gr = x.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, 'rgba(118,150,178,1)'); gr.addColorStop(0.8, 'rgba(150,178,200,1)'); gr.addColorStop(1, 'rgba(240,245,250,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    x.strokeStyle = 'rgba(240,248,255,0.7)'; x.lineWidth = 1; for (let k = 0; k < 9; k++) { x.beginPath(); let px = 64, py = 64, a = Math.random() * 6.28; x.moveTo(px, py); for (let n = 0; n < 6; n++) { a += (Math.random() - 0.5) * 0.9; px += Math.cos(a) * 9; py += Math.sin(a) * 9; x.lineTo(px, py); } x.stroke(); }
+    const iceM = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), transparent: true, roughness: 0.06, metalness: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    for (const [px, pz, r, sx] of [[-12, 4, 1.6, 1.4], [10, -6, 1.2, 1.1], [-4, -24, 2.0, 1.6], [20, 22, 1.4, 1.3], [-22, -8, 1.1, 1.2]]) {
+      const ice = new THREE.Mesh(new THREE.CircleGeometry(r, 28), iceM); ice.rotation.x = -Math.PI / 2; ice.rotation.z = px; ice.scale.set(sx, 1, 1); ice.position.set(px, 0.02, pz); ice.renderOrder = 1; L.root.add(ice); }
+  }
   // cover: crates, barrels, rocks
   [[6, 30, 1.2, 0, 2], [-6, 24, 1.1], [-8, 22.5, 1.1], [10, 12, 1.3, 0.3], [-14, 8, 1.2, 0, 2], [16, -8, 1.2], [18, -10, 1.0], [-10, -16, 1.3, 0, 2], [8, -24, 1.1], [24, -18, 1.2], [-38, 30, 1.2], [36, 20, 1.2, 0.2, 2], [-22, -6, 1.1], [4, 6, 1.0], [-40, -22, 1.2], [26, 42, 1.1]].forEach(c => L.crate(c[0], c[1], c[2], c[3] || 0, c[4] || 1));
   [[-12, 30], [-11, 31.5], [12, -26], [30, 2], [31, 1], [-34, -18], [-25, 0]].forEach(b => L.barrel(b[0], b[1]));
