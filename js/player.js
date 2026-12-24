@@ -182,6 +182,10 @@ function buildSMG() {
     const lens = new THREE.Mesh(new THREE.CircleGeometry(0.0105, 18), M('#cfe6f2', { metalness: 0.2, roughness: 0.05, emissive: '#6f8fa0', emissiveIntensity: 0.35 })); lens.position.z = 0.0452; lt.add(lens);
     const tail = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M('#0c0d0f', { roughness: 0.9 })); tail.rotation.x = -Math.PI / 2; tail.position.z = -0.03; lt.add(tail);
     const clamp = new THREE.Mesh(new THREE.CapsuleGeometry(0.004, 0.022, 3, 8), lm); clamp.rotation.set(Math.PI / 2, 0, 0); clamp.position.set(-0.009, 0.004, 0.0); lt.add(clamp); }
+  { // a hand stop at the front of the shroud's underside, so the left hand has an edge to pull back against, with two grip ridges behind it
+    const hm = M('#1a1c1f', { roughness: 0.8, bumpMap: STIP, bumpScale: 0.001 });
+    const stop = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.018, 4, 10), hm); stop.rotation.x = 0.35; stop.scale.set(1.4, 1, 0.7); stop.position.set(0, 0.007, 0.27); g.add(stop);
+    for (const z of [0.23, 0.21]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0232, 0.0016, 4, 20, Math.PI), hm); r.rotation.set(0, 0, Math.PI); r.position.set(0, 0.035, z); g.add(r); } }
   // sling loop at the front
   const loop = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.0022, 6, 14), steel); loop.rotation.y = Math.PI / 2; loop.position.set(-0.027, 0.01, 0.13); g.add(loop);
   // a webbing sling clipped to the front loop, hanging in a loose curve under the gun to the rear hinge, with a slider buckle
