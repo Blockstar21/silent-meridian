@@ -323,6 +323,8 @@ export function buildHuman(styleName, seed, flashTex) {
     const sh = new THREE.Group(); sh.position.set(side * 0.215, 0.46, -0.01); torso.add(sh);
     M(g.deltoid, st.noVest ? suit : vest, sh, 0, -0.01, 0);
     M(g.upper, suit, sh);
+    if (side < 0 && st.hood) { // snow guards: a hand warmer pocket flap on the left sleeve and a reflective strip round the upper arm
+      const rs = M(new THREE.CylinderGeometry(0.069, 0.068, 0.018, 20, 1, true), mat('#c8ccd0', { metalness: 0.5, roughness: 0.25, side: THREE.DoubleSide }), sh, 0, -0.15, 0); }
     if (st.head === 'cap' && !st.tie) { // officer's shoulder boards: a stiff strap along the top of the shoulder, buttoned at the collar end, with two small pips in the unit colour
       const bd = M(new THREE.CapsuleGeometry(0.022, 0.1, 4, 10), mat(new THREE.Color(st.suit).multiplyScalar(0.75), { roughness: 0.8 }), sh, -side * 0.02, 0.058, 0); bd.rotation.z = Math.PI / 2; bd.scale.set(1, 1, 0.38);
       M(new THREE.SphereGeometry(0.008, 8, 6), mat('#9a9ea4', { metalness: 0.8, roughness: 0.3 }), sh, -side * 0.085, 0.066, 0);
