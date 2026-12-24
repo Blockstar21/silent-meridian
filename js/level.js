@@ -867,6 +867,18 @@ function buildDocks(L, diff) {
       const rope = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.01, 4, 36), M('#d8d0b8', { roughness: 0.9 })); rope.scale.set(1, 0.97, 1); ring.add(rope);
     }
   }
+  { // a stack of worn wooden pallets in the yard and a hand pallet truck parked beside it, its forks slid under the bottom one
+    const wood = M('#8a6a48', { map: tex.wood(), roughness: 0.9 }), red = M('#b8382e', { roughness: 0.5, metalness: 0.3 }), blk = M('#1a1b1d', { roughness: 0.6 });
+    const stack = new THREE.Group(); stack.position.set(5, 0, -31); stack.rotation.y = 0.3; L.root.add(stack);
+    for (let p = 0; p < 5; p++) { const y0 = p * 0.15, tw = (p % 2) * 0.06 - 0.03;
+      for (let k = 0; k < 7; k++) { const sl = new THREE.Mesh(L.geo.rb(1.2, 0.022, 0.12, 0.008), wood); sl.position.set(tw, y0 + 0.13, -0.5 + k * 0.167); stack.add(sl); }
+      for (const z of [-0.5, 0, 0.5]) { const st = new THREE.Mesh(L.geo.rb(1.2, 0.09, 0.1, 0.012), wood); st.position.set(tw, y0 + 0.06, z); stack.add(st); } }
+    const jack = new THREE.Group(); jack.position.set(6.6, 0, -30.4); jack.rotation.y = 0.3 + Math.PI / 2; L.root.add(jack);
+    for (const x of [-0.18, 0.18]) { const fork = new THREE.Mesh(L.geo.rb(0.16, 0.05, 1.1, 0.015), red); fork.position.set(x, 0.05, 0.45); jack.add(fork); const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 12), blk); wh.rotation.z = Math.PI / 2; wh.position.set(x, 0.04, 0.95); jack.add(wh); }
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.2, 4, 10), red); body.rotation.z = Math.PI / 2; body.position.set(0, 0.16, -0.12); jack.add(body);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.1, 8), blk); handle.position.set(0, 0.7, -0.3); handle.rotation.x = -0.35; jack.add(handle);
+    const grip = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 6, 16), blk); grip.position.set(0, 1.25, -0.5); grip.rotation.x = -0.35; jack.add(grip);
+  }
   // rain puddles that mirror the lamps
   const pudM = M('#1c2631', { roughness: 0.03, metalness: 0.6, transparent: true, opacity: 0.6 });
   for (let i = 0; i < 40; i++) { const px = (Math.random() - 0.5) * 100, pz = (Math.random() - 0.5) * 95 + 2; const g = new THREE.CircleGeometry(1 + Math.random() * 2.2, 28); const pa = g.attributes.position; for (let k = 1; k < pa.count; k++) { const f = 0.75 + Math.random() * 0.4; pa.setX(k, pa.getX(k) * f * 1.4); pa.setY(k, pa.getY(k) * f); } const pd = new THREE.Mesh(g, pudM); pd.rotation.set(-Math.PI / 2, 0, Math.random() * 3); pd.position.set(px, 0.015, pz); pd.receiveShadow = true; L.root.add(pd); }
