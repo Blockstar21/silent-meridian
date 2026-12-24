@@ -12,7 +12,7 @@ function defaults() {
     missions: {},          // id -> { cleared:{diff:true}, best:{diff:{time,rank,acc}} }
     unlocks: { tracers: false, goldWhisper: false, infiniteAmmo: false },
     mods: { tracers: false, goldWhisper: false, infiniteAmmo: false },
-    settings: { sens: 1, invert: false, volume: 0.8, music: 0.5, fov: 72, aimAssist: true },
+    settings: { sens: 1, invert: false, volume: 0.8, music: 0.5, fov: 72, aimAssist: true, gfx: 'auto' },
     stats: { kills: 0, headshots: 0, shots: 0, hits: 0, missions: 0 },
     seenHome: false
   };

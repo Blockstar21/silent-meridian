@@ -5,19 +5,22 @@ import { Guard } from './guard.js';
 import { Player, WEAPONS } from './player.js';
 import { initAudio, sfxPlay, setVolumes, setMusic, setAmbience, updateAmbience } from './audio.js';
 import { loadSave, writeSave, missionRec } from './save.js';
+import { gfxHigh, softShadows } from './fx.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 121';
+const BUILD = 'Update 122';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
+const HQ = gfxHigh(save, lowEnd); // the Graphics setting in Options: Full, Phone, or Auto (Phone on touch devices)
+const softOK = HQ && softShadows();
 if (isTouch) document.body.classList.add('touch');
 
 // ---------------------------------------------------------------- renderer
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, lowEnd ? 1.75 : 2)); // sharp, smooth edges on phones too
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = softOK ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; // Full: soft shadows that widen with distance
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.xr.enabled = true;
 const camera = new THREE.PerspectiveCamera(save.settings.fov, 1, 0.05, 600);
@@ -222,7 +225,7 @@ function startMission(mi, diff, vr = false) { clearHeld();
   game.dome = skyDome(scene, m.night, sun.position, m.sky);
   scene.background = null;
   sun.castShadow = true; const sz = lowEnd ? 1024 : 2048; sun.shadow.mapSize.set(sz, sz);
-  const sc = sun.shadow.camera; sc.left = sc.bottom = -35; sc.right = sc.top = 35; sc.near = 1; sc.far = 160; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+  const sc = sun.shadow.camera; sc.left = sc.bottom = -35; sc.right = sc.top = 35; sc.near = 1; sc.far = 160; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = softOK ? 2.2 : 1;
   scene.add(sun); scene.add(sun.target); game.sun = sun; game.sunOff = sun.position.clone();
   const L = new Level(game, m); game.level = L; game.world = L.world;
   const objs = m.build(L, diff);
@@ -718,15 +721,18 @@ function renderOptions(el) {
 <label class="opt">Field of view <input type="range" id="oFov" min="60" max="95" step="1" value="${s.fov}"></label>
 <label class="opt">Sound effects <input type="range" id="oVol" min="0" max="1" step="0.05" value="${s.volume}"></label>
 <label class="opt">Music <input type="range" id="oMus" min="0" max="1" step="0.05" value="${s.music}"></label>
+<label class="opt">Graphics <select id="oGfx"><option value="auto" ${(s.gfx || 'auto') === 'auto' ? 'selected' : ''}>Auto</option><option value="phone" ${s.gfx === 'phone' ? 'selected' : ''}>Phone (lighter)</option><option value="full" ${s.gfx === 'full' ? 'selected' : ''}>Full</option></select></label>
+<div class="small" id="oGfxNote" style="opacity:.7">Graphics changes apply after you reload the game.</div>
 ${mods.map(m => `<label class="opt">${m[1]} <input type="checkbox" data-mod="${m[0]}" ${save.mods[m[0]] ? 'checked' : ''}></label>`).join('')}`;
   const on = () => {
+    if ($('oGfx')) s.gfx = $('oGfx').value;
     s.sens = +$('oSens').value; s.invert = $('oInv').checked; s.aimAssist = $('oAA').checked; s.fov = +$('oFov').value; s.volume = +$('oVol').value; s.music = +$('oMus').value;
     el.querySelectorAll('[data-mod]').forEach(c => save.mods[c.dataset.mod] = c.checked);
     setVolumes(s.volume, s.music); if (!game.running) { camera.fov = s.fov; camera.updateProjectionMatrix(); }
     if (game.running) game.player.setModel();
     writeSave(save);
   };
-  el.querySelectorAll('input').forEach(i => { i.addEventListener('input', on); i.addEventListener('change', on); });
+  el.querySelectorAll('input, select').forEach(i => { i.addEventListener('input', on); i.addEventListener('change', on); });
 }
 // watch
 let wTab = 'obj';
