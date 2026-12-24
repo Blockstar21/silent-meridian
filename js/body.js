@@ -218,6 +218,9 @@ export function buildHuman(styleName, seed, flashTex) {
       const shirt = new THREE.Shape(); shirt.moveTo(-0.055, 0.17); shirt.lineTo(0.055, 0.17); shirt.lineTo(0.004, -0.13); shirt.lineTo(-0.004, -0.13); shirt.closePath();
       const sh = M(new THREE.ShapeGeometry(shirt), mat('#ece8e0', { roughness: 0.6 }), torso, 0, 0.4, 0.139); sh.rotation.x = -0.1;
       for (const sx of [-1, 1]) { const cp = new THREE.Shape(); cp.moveTo(0, 0); cp.lineTo(sx * 0.05, 0.012); cp.lineTo(sx * 0.02, -0.05); cp.closePath(); const c = M(new THREE.ShapeGeometry(cp), mat('#f2efe8', { roughness: 0.6, side: THREE.DoubleSide }), torso, sx * 0.004, 0.565, 0.142); c.rotation.x = -0.25; }
+      { // a small silver crescent pin on the left lapel, the villa household's own mark
+        const pin = M(new THREE.TorusGeometry(0.008, 0.0022, 6, 14, Math.PI * 1.3), mat('#d0d4d8', { metalness: 0.95, roughness: 0.2 }), torso, -0.072, 0.5, 0.147); pin.rotation.set(-0.1, 0.25, 0.9);
+        M(new THREE.SphereGeometry(0.0022, 6, 5), mat('#d0d4d8', { metalness: 0.95, roughness: 0.2 }), torso, -0.069, 0.503, 0.149); }
       const tieM = mat(st.tie, { roughness: 0.4, metalness: 0.05 });
       const knot = M(new THREE.SphereGeometry(0.014, 10, 8), tieM, torso, 0, 0.553, 0.146); knot.scale.set(1.1, 0.9, 0.55);
       const tb = new THREE.Shape(); tb.moveTo(-0.009, 0); tb.lineTo(0.009, 0); tb.lineTo(0.019, -0.2); tb.lineTo(0, -0.225); tb.lineTo(-0.019, -0.2); tb.closePath();
