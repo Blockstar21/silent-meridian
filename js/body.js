@@ -260,6 +260,7 @@ export function buildHuman(styleName, seed, flashTex) {
   for (const s of [-1, 1]) {
     M(g.eye, eyeW, face, s * 0.033, 0.016, 0.084);
     const ir = new THREE.Mesh(g.iris, irisM); ir.position.set(s * 0.033, 0.016, 0.0953); face.add(ir);
+    { const cl = new THREE.Mesh(new THREE.CircleGeometry(0.0014, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); cl.position.set(s * 0.033 + 0.0019, 0.0178, 0.0957); face.add(cl); } // a tiny catch-light so the eyes look wet and alive
     const pu = new THREE.Mesh(g.pupil, pupilM); pu.position.set(s * 0.033, 0.016, 0.0956); face.add(pu);
     const hl = new THREE.Mesh(g.glint, glintM); hl.position.set(s * 0.033 + 0.0025, 0.0185, 0.0958); face.add(hl);
     const lid = M(g.lid, skin, face, s * 0.033, 0.0175, 0.0842); lid.rotation.x = -0.35; lids.push(lid);
