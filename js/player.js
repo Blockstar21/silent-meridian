@@ -126,6 +126,12 @@ function buildSMG() {
   mag.add(new THREE.Mesh(prof([[0.038, 0.004], [0.082, 0.004], [0.09, -0.09, 0.118, -0.158], [0.072, -0.168], [0.05, -0.09, 0.038, 0.004]], 0.026, 0.003, 14), d));
   for (let i = 0; i < 4; i++) { const t = (i + 1) / 5, rib = new THREE.Mesh(new THREE.CapsuleGeometry(0.002, 0.03, 3, 6), m); rib.rotation.x = 0.25 + t * 0.5; rib.position.set(0.0135, -0.03 - t * 0.11, 0.06 + t * t * 0.045); mag.add(rib); const r2 = rib.clone(); r2.position.x = -0.0135; mag.add(r2); }
   const pad = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.04, 4, 8), m); pad.rotation.set(Math.PI / 2 - 0.55, 0, 0); pad.scale.set(1.7, 1, 1); pad.position.set(0, -0.163, 0.096); mag.add(pad);
+  { // round-count holes down the right of the magazine, each showing the brass of a cartridge inside, with a small stamped number beside the top one
+    const hole = M('#060708'), brass = M('#c9a04a', { metalness: 0.9, roughness: 0.3 });
+    for (let i = 0; i < 4; i++) { const t = 0.18 + i * 0.17, y = -0.03 - t * 0.11 - 0.012, z = 0.06 + t * t * 0.045 + 0.016;
+      const h = new THREE.Mesh(new THREE.CircleGeometry(0.0034, 12), hole); h.rotation.y = Math.PI / 2; h.position.set(0.0136, y, z); mag.add(h);
+      const b = new THREE.Mesh(new THREE.CircleGeometry(0.0022, 10), brass); b.rotation.y = Math.PI / 2; b.position.set(0.01365, y, z + 0.0006); mag.add(b); }
+    const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.002, 0.006), M('#8a8f96')); tick.rotation.y = Math.PI / 2; tick.position.set(0.0137, -0.064, 0.09); mag.add(tick); }
   g.userData.slide = bolt; g.userData.mag = mag; g.userData.magY = mag.position.y;
   // grip with finger grooves, trigger guard and trigger
   const grip = new THREE.Mesh(prof([[-0.088, 0.002], [-0.048, 0.002], [-0.06, -0.04, -0.07, -0.11], [-0.075, -0.118], [-0.112, -0.112], [-0.11, -0.06, -0.088, 0.002]], 0.033, 0.006), d); g.add(grip);
