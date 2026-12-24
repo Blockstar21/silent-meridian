@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { noisy } from './noise.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sfxPlay } from './audio.js';
@@ -10,7 +11,7 @@ export const WEAPONS = {
   kestrel: { name: 'Kestrel SMG', mag: 30, dmg: 22, rate: 0.085, auto: true, noise: 42, loud: 2, spread: 0.035, reload: 1.7, startRes: 0 }
 };
 
-function M(c, o = {}) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5 }, o)); }
+function M(c, o = {}) { return noisy(new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5 }, o)), { space: 'obj', scale: 110, amt: 0.04, rough: 0.06 }); }
 const rb = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 4, r);
 
 // gloved hand with fingers, built from rounded parts

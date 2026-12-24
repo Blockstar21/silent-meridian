@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { noisy } from './noise.js';
 import { tex } from './tex.js';
 
 // Sculpted human figures. Every body part is a lathed or deformed shape (no boxes),
@@ -161,7 +162,7 @@ const STYLES = {
 const SKINS = ['#e3b896', '#c68d65', '#8d5a3b', '#f1ccab', '#a9744d', '#6e4430'];
 const HAIR = ['#2a1d15', '#3b2a1e', '#111111', '#6b4a2e', '#8a8a8a'];
 
-function mat(c, o = {}) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.75, metalness: 0 }, o)); }
+function mat(c, o = {}) { return noisy(new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.75, metalness: 0 }, o)), { space: 'obj', scale: 55, amt: 0.06, rough: 0.08 }); }
 const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
 export function buildHuman(styleName, seed, flashTex) {
