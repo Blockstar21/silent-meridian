@@ -301,6 +301,10 @@ export function buildHuman(styleName, seed, flashTex) {
     M(g.capBill, vest, face, 0, 0.052, 0.09).rotation.x = 0.12;
     M(new THREE.SphereGeometry(0.014, 10, 8), acc, face, 0, 0.1, 0.098).scale.set(1.2, 1, 0.4);
   }
+  if (st.tie) { // the earpiece's clear coiled tube running from behind the right ear down into the collar
+    const pts = []; for (let k = 0; k <= 70; k++) { const t = k / 70, coil = t > 0.25 && t < 0.75 ? 0.006 : 0.0, a = t * Math.PI * 2 * 10;
+      pts.push(new THREE.Vector3(0.098 - t * 0.024 + Math.cos(a) * coil, -0.012 - t * 0.16, -0.012 - t * 0.022 + Math.sin(a) * coil)); }
+    M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 180, 0.0016, 5, false), new THREE.MeshStandardMaterial({ color: 0xdfe6ea, transparent: true, opacity: 0.55, roughness: 0.1, metalness: 0.1 }), head); }
   H(g.hitHead, 'head', head, 0, 0.01, 0);
   // arms
   function arm(side) {
