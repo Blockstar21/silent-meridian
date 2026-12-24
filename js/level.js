@@ -1084,6 +1084,29 @@ function buildQuarry(L, diff) {
         d.pts.geometry.attributes.position.needsUpdate = true; }
     });
   }
+  { // two hawks riding the warm air high over the pit: long fingered wings held out, a fan tail, slow wide circles with the odd beat
+    const ws = new THREE.Shape(); ws.moveTo(0, 0.05); ws.quadraticCurveTo(0.35, 0.12, 0.7, 0.06);
+    for (let f = 0; f < 4; f++) { const z = 0.06 - f * 0.05; ws.lineTo(0.78 - f * 0.03, z - 0.02); ws.lineTo(0.66 - f * 0.03, z - 0.03); }
+    ws.quadraticCurveTo(0.3, -0.12, 0, -0.06); ws.lineTo(0, 0.05);
+    const wg = new THREE.ShapeGeometry(ws, 8); wg.rotateX(-Math.PI / 2);
+    const fm = M('#5a3f2a', { roughness: 0.9, side: THREE.DoubleSide }), lm = M('#c9b494', { roughness: 0.9 });
+    const tg = new THREE.Shape(); tg.moveTo(0, 0); tg.lineTo(0.12, -0.28); tg.quadraticCurveTo(0, -0.33, -0.12, -0.28); tg.lineTo(0, 0); const tgeo = new THREE.ShapeGeometry(tg, 6); tgeo.rotateX(-Math.PI / 2);
+    const hawks = [];
+    for (let k = 0; k < 2; k++) {
+      const b = new THREE.Group(); L.root.add(b);
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.3, 4, 10), lm); body.rotation.x = Math.PI / 2; b.add(body);
+      const hd = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), fm); hd.position.z = 0.24; b.add(hd);
+      const bk = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.05, 6), M('#2a2420')); bk.rotation.x = Math.PI / 2; bk.position.z = 0.3; b.add(bk);
+      const tail = new THREE.Mesh(tgeo, fm); tail.position.z = -0.18; b.add(tail);
+      const wl = new THREE.Group(), wr = new THREE.Group(); b.add(wl, wr);
+      const ml = new THREE.Mesh(wg, fm); ml.scale.x = -1; wl.add(ml); wr.add(new THREE.Mesh(wg, fm));
+      b.scale.setScalar(1.6); hawks.push({ b, wl, wr, cx: -5 + k * 14, cz: 4 - k * 10, r: 18 + k * 7, h: 26 + k * 6, sp: 0.07 + k * 0.025, ph: k * 2.6 });
+    }
+    L.anim.push(dt => { const t = performance.now() * 0.001;
+      for (const o of hawks) { const a = t * o.sp + o.ph; o.b.position.set(o.cx + Math.cos(a) * o.r, o.h + Math.sin(a * 0.5) * 2, o.cz + Math.sin(a) * o.r);
+        o.b.rotation.set(0, -a, 0.28); const beat = Math.max(0, Math.sin(t * 0.9 + o.ph * 3)) > 0.97 ? Math.sin(t * 14) * 0.5 : 0.08 + Math.sin(t * 1.3 + o.ph) * 0.04;
+        o.wl.rotation.z = beat; o.wr.rotation.z = -beat; } });
+  }
   // buttes ringing the quarry
   [[-50, -46, 9, 18], [-56, 4, 7, 14], [-46, 44, 8, 11], [52, -48, 10, 22], [56, 10, 7, 13], [56, 58, 6, 14], [0, -60, 12, 20], [-24, -56, 7, 15], [28, -58, 8, 18], [16, 58, 7, 10]].forEach((m, i) => mesa(L, m[0], m[1], m[2], m[3], i * 1.7));
   // the cut face: stepped benches on the north side of the pit
