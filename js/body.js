@@ -230,7 +230,15 @@ export function buildHuman(styleName, seed, flashTex) {
   const buckle = M(new THREE.SphereGeometry(0.018, 10, 8), mat('#8a8f96', { metalness: 0.8, roughness: 0.3 }), torso, 0, 0, 0.155); buckle.scale.set(1.3, 1, 0.4);
   M(g.pouch, gunD, torso, -0.17, 0.0, 0.06).scale.set(0.8, 0.8, 0.9);
   M(g.collar, st.hood ? suit : vest, torso, 0, 0.56, 0).rotation.x = Math.PI / 2;
-  if (st.hood) { const h = M(g.hood, suit, torso, 0, 0.6, -0.07); h.rotation.set(-0.3, 0, Math.PI * 1.15); }
+  if (st.hood) { const h = M(g.hood, suit, torso, 0, 0.6, -0.07); h.rotation.set(-0.3, 0, Math.PI * 1.15);
+    // a ruff of fur along the rim of the lowered hood: a soft roll with short tufts standing out of it
+    const furC = st.head === 'cap' ? '#6a5a48' : '#c9c2b4', furM = mat(furC, { roughness: 1 });
+    const ruff = M(new THREE.TorusGeometry(0.1, 0.022, 8, 28, Math.PI * 1.3), furM, torso, 0, 0.62, -0.03); ruff.rotation.set(-1.2, 0, -Math.PI * 0.15 - Math.PI);
+    const tg = new THREE.ConeGeometry(0.007, 0.03, 5), tufts = new THREE.InstancedMesh(tg, furM, 36), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+    for (let k = 0; k < 36; k++) { const a = (k / 35) * Math.PI * 1.3, out = new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
+      v.copy(out).multiplyScalar(0.1 + 0.02); q.setFromUnitVectors(up, out.clone().add(new THREE.Vector3((Math.sin(k * 7.3)) * 0.4, 0, Math.cos(k * 3.1) * 0.5)).normalize()); sc.setScalar(0.8 + (Math.sin(k * 12.9) * 0.5 + 0.5) * 0.6);
+      m4.compose(v, q, sc); tufts.setMatrixAt(k, m4); }
+    ruff.add(tufts); }
   M(g.neck, skin, torso, 0, 0.7, 0);
   // armband
   H(g.hitTorso, 'torso', torso, 0, 0.24, 0);
