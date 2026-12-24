@@ -288,6 +288,9 @@ export function buildHuman(styleName, seed, flashTex) {
   if (st.head === 'helmet') {
     M(g.helmet, vest, face, 0, 0.022, -0.006);
     M(g.helmetRim, gunD, face, 0, 0.022, -0.006).rotation.x = Math.PI / 2;
+    { // a dark elastic band round the helmet shell with a green light-stick tucked under it at the back
+      const band = M(new THREE.TorusGeometry(0.118, 0.006, 6, 32), mat('#1a1c1f', { roughness: 0.8 }), face, 0, 0.06, -0.006); band.rotation.x = Math.PI / 2 + 0.12; band.scale.set(1, 1.12, 1);
+      const stick = M(new THREE.CapsuleGeometry(0.006, 0.05, 3, 6), new THREE.MeshBasicMaterial({ color: 0x6fe08a }), face, 0.035, 0.07, -0.118); stick.rotation.set(0.3, 0, 1.3); }
     const n = M(g.nvg, gunD, face, 0, 0.1, 0.11); n.rotation.x = Math.PI / 2;
     const strap = M(new THREE.TorusGeometry(0.085, 0.006, 6, 24, Math.PI), gunD, face, 0, -0.035, -0.01); strap.rotation.set(0, Math.PI / 2, Math.PI);
     // side rails, a counterweight pouch at the back, a patch panel on top, side straps meeting a chin cup
