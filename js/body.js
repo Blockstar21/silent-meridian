@@ -359,6 +359,10 @@ export function buildHuman(styleName, seed, flashTex) {
     const th = new THREE.Group(); th.position.set(side * 0.098, -0.03, 0); hips.add(th);
     M(g.thigh, pants, th);
     const pk = M(g.pouch, pants, th, side * 0.085, -0.2, 0.01); pk.rotation.y = side * Math.PI / 2; pk.scale.set(1.1, 1.3, 0.8);
+    { // the cargo pocket's flap folded over its top, with a button, and a seam down the outside of the leg
+      const flap = M(new THREE.CapsuleGeometry(0.022, 0.05, 4, 10), mat(new THREE.Color(st.pants).multiplyScalar(0.85), { roughness: 0.9 }), th, side * 0.097, -0.155, 0.01); flap.rotation.set(0, side * Math.PI / 2, Math.PI / 2); flap.scale.set(1, 1.05, 0.35);
+      M(new THREE.SphereGeometry(0.006, 8, 6), mat('#2a2c2f', { roughness: 0.5 }), th, side * 0.104, -0.163, 0.01);
+      const seam = M(new THREE.CapsuleGeometry(0.0018, 0.36, 2, 4), mat(new THREE.Color(st.pants).multiplyScalar(0.7), { roughness: 0.9 }), th, side * 0.093, -0.22, -0.035); seam.rotation.z = side * 0.04; }
     if (side > 0 && !st.noVest) { // drop-leg holster: two thigh straps, the shell and a pistol grip standing out of it
       for (const y of [-0.1, -0.24]) { const sp = M(new THREE.TorusGeometry(0.104 - (y < -0.2 ? 0.012 : 0), 0.008, 6, 24), gunD, th, 0, y, 0); sp.rotation.x = Math.PI / 2; }
       const hs = M(new THREE.CapsuleGeometry(0.036, 0.13, 4, 10), gunD, th, 0.1, -0.17, 0.02); hs.scale.set(0.55, 1, 1); hs.rotation.x = -0.12;
