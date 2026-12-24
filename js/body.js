@@ -156,7 +156,7 @@ const STYLES = {
   desert: { suit: '#7f7a5c', pants: '#5e5842', vest: '#6e6650', accent: '#c46a2a', boots: '#4a3a2a', head: 'helmet', glove: '#5a4a36', dust: true },
   desertOfficer: { suit: '#6a5a44', pants: '#4a3e30', vest: '#3a3026', accent: '#c46a2a', boots: '#3a2c20', head: 'cap', glove: '#3a2c20', noVest: true },
   suit: { suit: '#1d2028', pants: '#1a1c22', vest: '#15171c', accent: '#e9e6df', boots: '#0c0c0e', head: 'none', glove: '#c9b49a', noVest: true, tie: '#5a1e24' },
-  suitBoss: { suit: '#3a302a', pants: '#2a231f', vest: '#1e1a17', accent: '#e9e6df', boots: '#120f0d', head: 'none', glove: '#c9b49a', noVest: true, tie: '#1f3a5a' }
+  suitBoss: { boss: true, suit: '#3a302a', pants: '#2a231f', vest: '#1e1a17', accent: '#e9e6df', boots: '#120f0d', head: 'none', glove: '#c9b49a', noVest: true, tie: '#1f3a5a' }
 };
 const SKINS = ['#e3b896', '#c68d65', '#8d5a3b', '#f1ccab', '#a9744d', '#6e4430'];
 const HAIR = ['#2a1d15', '#3b2a1e', '#111111', '#6b4a2e', '#8a8a8a'];
@@ -307,6 +307,12 @@ export function buildHuman(styleName, seed, flashTex) {
     M(g.capBill, vest, face, 0, 0.052, 0.09).rotation.x = 0.12;
     M(new THREE.SphereGeometry(0.014, 10, 8), acc, face, 0, 0.1, 0.098).scale.set(1.2, 1, 0.4);
   }
+  if (st.boss) { // Vale himself: silver at the temples and a gold watch chain looped across the front of his jacket to a pocket
+    const silver = mat('#b8bcc0', { roughness: 0.8 });
+    for (const sx of [-1, 1]) { const t = M(new THREE.SphereGeometry(0.03, 10, 8), silver, face, sx * 0.09, 0.03, -0.01); t.scale.set(0.35, 1, 0.9); }
+    const pts = []; for (let k = 0; k <= 16; k++) { const u = k / 16; pts.push(new THREE.Vector3(-0.07 + u * 0.15, 0.27 - Math.sin(u * Math.PI) * 0.035, 0.15 + Math.sin(u * Math.PI) * 0.006)); }
+    M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.0022, 5, false), mat('#d4a84a', { metalness: 0.95, roughness: 0.25 }), torso);
+    M(new THREE.SphereGeometry(0.005, 8, 6), mat('#d4a84a', { metalness: 0.95, roughness: 0.25 }), torso, 0.0, 0.236, 0.156); }
   if (st.tie) { // the earpiece's clear coiled tube running from behind the right ear down into the collar
     const pts = []; for (let k = 0; k <= 70; k++) { const t = k / 70, coil = t > 0.25 && t < 0.75 ? 0.006 : 0.0, a = t * Math.PI * 2 * 10;
       pts.push(new THREE.Vector3(0.098 - t * 0.024 + Math.cos(a) * coil, -0.012 - t * 0.16, -0.012 - t * 0.022 + Math.sin(a) * coil)); }
