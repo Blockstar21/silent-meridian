@@ -292,6 +292,10 @@ export function buildHuman(styleName, seed, flashTex) {
     const sh = new THREE.Group(); sh.position.set(side * 0.215, 0.46, -0.01); torso.add(sh);
     M(g.deltoid, st.noVest ? suit : vest, sh, 0, -0.01, 0);
     M(g.upper, suit, sh);
+    if (st.head === 'cap' && !st.tie) { // officer's shoulder boards: a stiff strap along the top of the shoulder, buttoned at the collar end, with two small pips in the unit colour
+      const bd = M(new THREE.CapsuleGeometry(0.022, 0.1, 4, 10), mat(new THREE.Color(st.suit).multiplyScalar(0.75), { roughness: 0.8 }), sh, -side * 0.02, 0.058, 0); bd.rotation.z = Math.PI / 2; bd.scale.set(1, 1, 0.38);
+      M(new THREE.SphereGeometry(0.008, 8, 6), mat('#9a9ea4', { metalness: 0.8, roughness: 0.3 }), sh, -side * 0.085, 0.066, 0);
+      for (const o of [0.0, 0.03]) M(new THREE.SphereGeometry(0.0065, 8, 6), mat(st.accent, { metalness: 0.7, roughness: 0.35 }), sh, -side * 0.035 + side * o, 0.067, 0).scale.set(1, 0.5, 1); }
     if (side > 0 && !st.noVest) { // a round unit patch on the right sleeve: a dark stitched rim round a disc in the unit colour, with a small chevron
       const pg = new THREE.Group(); pg.position.set(0.066, -0.075, 0.0); pg.rotation.set(0, Math.PI / 2, 0); sh.add(pg);
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.004, 20), mat(new THREE.Color(st.vest).multiplyScalar(0.7), { roughness: 0.9 })); disc.rotation.x = Math.PI / 2; pg.add(disc);
