@@ -1403,6 +1403,19 @@ function buildGardens(L, diff) {
   for (let i = -3; i <= 3; i++) { cypress(L, -54, i * 12, 6.5); }
   L.mesh(L.geo.rb(110, 2.4, 1, 0.3), plaster, 0, 1.2, 58); L.world.box(0, 58, 110, 1.2, 3);
   L.mesh(L.geo.rb(1, 2.4, 116, 0.3), plaster, -58, 1.2, 0); L.world.box(-58, 0, 1.2, 116, 3);
+  { // stone benches beside the walks and urns of trailing ivy at the corners of the paving, all in the same pale stone as the fountain
+    const stone = M('#cfc8bc', { roughness: 0.9 }), leaf = M('#2f4a2a', { roughness: 0.9 });
+    for (const [bx, bz, ry] of [[3.4, 9, 0], [-3.4, 9, 0], [3.4, -9, 0], [-3.4, -9, 0], [9, 3.4, Math.PI / 2], [9, -3.4, Math.PI / 2]]) {
+      const b = new THREE.Group(); b.position.set(bx, 0, bz); b.rotation.y = ry; L.root.add(b);
+      const seat = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 1.3, 4, 12), stone); seat.rotation.z = Math.PI / 2; seat.scale.set(0.35, 1, 1); seat.position.y = 0.46; b.add(seat);
+      for (const sx of [-0.55, 0.55]) { const leg = new THREE.Mesh(new THREE.LatheGeometry([[0.0, 0], [0.16, 0], [0.12, 0.05], [0.09, 0.2], [0.13, 0.36], [0.16, 0.4], [0, 0.4]].map(q => new THREE.Vector2(q[0], q[1])), 14), stone); leg.position.set(sx, 0, 0); leg.scale.set(1, 1, 1.4); b.add(leg); }
+    }
+    for (const [ux, uz] of [[5.6, 5.6], [-5.6, 5.6], [5.6, -5.6], [-5.6, -5.6]]) {
+      const urn = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.22, 0], [0.18, 0.08], [0.12, 0.2], [0.2, 0.32], [0.34, 0.55], [0.38, 0.7], [0.32, 0.74], [0, 0.72]].map(q => new THREE.Vector2(q[0], q[1])), 20), stone); urn.position.set(ux, 0, uz); L.root.add(urn);
+      for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, ly = new THREE.Mesh(new THREE.SphereGeometry(0.11 + (k % 3) * 0.02, 8, 6), leaf); ly.position.set(ux + Math.cos(a) * 0.22, 0.78 + (k % 2) * 0.06, uz + Math.sin(a) * 0.22); L.root.add(ly); }
+      for (let k = 0; k < 3; k++) { const a = k * 2.1 + ux, trail = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.35, 3, 6), leaf); trail.position.set(ux + Math.cos(a) * 0.36, 0.52, uz + Math.sin(a) * 0.36); trail.rotation.set(Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3); L.root.add(trail); }
+    }
+  }
   // lanterns: strung lights over the paths, and lamps along the walks
   stringLights(L, [[-14, 3.6, -26], [-6, 3.6, -16], [-2, 3.6, -6], [6, 3.6, 6], [16, 3.6, 18], [28, 3.6, 22]]);
   stringLights(L, [[-30, 3.4, 22], [-20, 3.4, 14], [-8, 3.4, 8]]);
