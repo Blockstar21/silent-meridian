@@ -89,6 +89,13 @@ function buildPistol(gold) {
   const guard = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 14, Math.PI), frameM); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.005, 0.0); g.add(guard);
   const trig = new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.012, 2, 6), M('#555a60', { metalness: 0.7 })); trig.position.set(0, -0.006, -0.002); trig.rotation.x = 0.3; g.add(trig);
   const hammer = new THREE.Mesh(new THREE.SphereGeometry(0.005, 8, 6), frameM); hammer.position.set(0, 0.028, -0.1); slide.add(hammer);
+  { // small controls on the frame: a slide-stop lever above the trigger, a takedown lever ahead of it, and a magazine release button behind the trigger guard
+    const ctl = M('#16181b', { metalness: 0.6, roughness: 0.45 });
+    for (const sx of [-1, 1]) {
+      const stop = new THREE.Mesh(new THREE.CapsuleGeometry(0.0028, 0.028, 3, 8), ctl); stop.rotation.x = Math.PI / 2 + 0.08; stop.position.set(sx * 0.0172, 0.014, -0.012); g.add(stop);
+      const tab = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 6), ctl); tab.scale.set(0.5, 1, 1.3); tab.position.set(sx * 0.0175, 0.012, -0.03); g.add(tab); }
+    const td = new THREE.Mesh(new THREE.CapsuleGeometry(0.0022, 0.01, 3, 6), ctl); td.rotation.x = Math.PI / 2; td.position.set(0.0172, 0.012, 0.03); g.add(td);
+    const rel = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.003, 12), M('#2a2d31', { roughness: 0.5 })); rel.rotation.z = Math.PI / 2; rel.position.set(-0.0168, -0.008, -0.03); g.add(rel); }
   const sup = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.17, 24), M('#15171a', { roughness: 0.35, metalness: 0.6 })); sup.rotation.x = Math.PI / 2; sup.position.set(0, 0.036, 0.18); g.add(sup);
   for (const z of [0.105, 0.255]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0195, 0.003, 6, 18), M('#3a3f45', { metalness: 0.7 })); r.position.set(0, 0.036, z); g.add(r); }
   const knurl = new THREE.Mesh(new THREE.CylinderGeometry(0.0196, 0.0196, 0.05, 24, 1, true), M('#24282d', { metalness: 0.6, roughness: 0.6 })); knurl.rotation.x = Math.PI / 2; knurl.position.set(0, 0.036, 0.16); g.add(knurl);
