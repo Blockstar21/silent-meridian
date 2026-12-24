@@ -840,6 +840,18 @@ function buildDocks(L, diff) {
     L.anim.push(dt => { for (const sp of puffs) { const u = sp.userData; u.t = (u.t + dt * 0.28) % 1; const k = u.t;
       sp.position.set(u.x + Math.sin(k * 5 + u.z) * 0.25 + k * 0.6, 0.1 + k * 2.6, u.z + Math.cos(k * 4) * 0.2); sp.scale.setScalar(0.35 + k * 1.4); sp.material.opacity = 0.32 * Math.sin(k * Math.PI); } });
   }
+  { // life rings on short posts along the quay edge: an orange and white ring with a grab line looped round it, in a small hooked bracket
+    const ringG = new THREE.TorusGeometry(0.34, 0.075, 10, 28), orange = M('#d8542a', { roughness: 0.6 }), white = M('#e8e6e0', { roughness: 0.6 }), postM = M('#3a3f46', { metalness: 0.6, roughness: 0.5 });
+    for (const px of [-36, -6, 26]) {
+      const g = new THREE.Group(); g.position.set(px, 0, -51.6); L.root.add(g);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.4, 10), postM); post.position.y = 0.7; g.add(post);
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.015, 6, 12, Math.PI), postM); hook.position.set(0, 1.25, 0.06); hook.rotation.z = Math.PI; g.add(hook);
+      const ring = new THREE.Group(); ring.position.set(0, 0.95, 0.12); g.add(ring);
+      ring.add(new THREE.Mesh(ringG, orange));
+      for (let k = 0; k < 4; k++) { const band = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.078, 10, 6, Math.PI / 8), white); band.rotation.z = k * Math.PI / 2 - Math.PI / 16; ring.add(band); }
+      const rope = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.01, 4, 36), M('#d8d0b8', { roughness: 0.9 })); rope.scale.set(1, 0.97, 1); ring.add(rope);
+    }
+  }
   // rain puddles that mirror the lamps
   const pudM = M('#1c2631', { roughness: 0.03, metalness: 0.6, transparent: true, opacity: 0.6 });
   for (let i = 0; i < 40; i++) { const px = (Math.random() - 0.5) * 100, pz = (Math.random() - 0.5) * 95 + 2; const g = new THREE.CircleGeometry(1 + Math.random() * 2.2, 28); const pa = g.attributes.position; for (let k = 1; k < pa.count; k++) { const f = 0.75 + Math.random() * 0.4; pa.setX(k, pa.getX(k) * f * 1.4); pa.setY(k, pa.getY(k) * f); } const pd = new THREE.Mesh(g, pudM); pd.rotation.set(-Math.PI / 2, 0, Math.random() * 3); pd.position.set(px, 0.015, pz); pd.receiveShadow = true; L.root.add(pd); }
