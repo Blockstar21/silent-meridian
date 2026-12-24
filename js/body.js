@@ -406,6 +406,11 @@ export function buildHuman(styleName, seed, flashTex) {
   }
   M(g.grip, gunD, gun, 0, -0.06, -0.06).rotation.x = -0.35;
   M(g.stock, gunD, gun, 0, -0.012, -0.24).rotation.x = Math.PI / 2 + 0.08;
+  { // a rubber butt pad on the stock, a hooded front sight post near the muzzle and a small aperture rear sight on the receiver
+    const pad = M(new THREE.CapsuleGeometry(0.022, 0.05, 4, 10), mat('#121314', { roughness: 0.95 }), gun, 0, -0.02, -0.335); pad.scale.set(0.75, 1, 0.35);
+    M(new THREE.CylinderGeometry(0.003, 0.004, 0.04, 6), gunM, gun, 0, 0.038, 0.36);
+    const hood = M(new THREE.TorusGeometry(0.012, 0.003, 5, 12, Math.PI), gunM, gun, 0, 0.042, 0.36); hood.rotation.y = Math.PI / 2;
+    const rear = M(new THREE.TorusGeometry(0.009, 0.0035, 6, 14), gunM, gun, 0, 0.05, -0.06); M(new THREE.CylinderGeometry(0.004, 0.005, 0.025, 6), gunM, gun, 0, 0.034, -0.06); }
   const op = M(g.optic, gunD, gun, 0, 0.05, 0.0); op.rotation.x = Math.PI / 2;
   gun.userData.rGrip = new THREE.Vector3(0, -0.07, -0.065);
   gun.userData.lGrip = new THREE.Vector3(0, -0.035, 0.2);
