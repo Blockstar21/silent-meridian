@@ -118,6 +118,11 @@ function buildSMG() {
   const body = new THREE.Mesh(prof([[-0.13, 0.004], [-0.156, 0.03, -0.134, 0.064], [0.118, 0.064], [0.148, 0.052], [0.148, 0.016], [0.12, 0.006], [0.085, 0.004], [0.06, -0.004, 0.035, 0.004], [-0.02, -0.004], [-0.13, 0.004]], 0.052, 0.012, 12), m); g.add(body);
   // ejection port on the right, charging handle and its slot on the left, fire selector above the grip
   const port = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.035, 4, 8), dark); port.rotation.x = Math.PI / 2; port.scale.set(1, 1, 0.35); port.position.set(0.0255, 0.045, 0.03); g.add(port);
+  { // a brass deflector bump just behind the ejection port, a lip along the port's lower edge, and the bolt face showing inside it
+    const dm = M('#1e2125', { metalness: 0.6, roughness: 0.4 });
+    const def = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 10), dm); def.scale.set(0.55, 1, 1.1); def.position.set(0.0262, 0.046, 0.0035); g.add(def);
+    const lip = new THREE.Mesh(new THREE.CapsuleGeometry(0.0016, 0.034, 3, 6), dm); lip.rotation.x = Math.PI / 2; lip.position.set(0.0268, 0.0385, 0.03); g.add(lip);
+    const face = new THREE.Mesh(new THREE.CapsuleGeometry(0.004, 0.022, 3, 8), M('#5c6168', { metalness: 0.9, roughness: 0.25 })); face.rotation.x = Math.PI / 2; face.scale.set(1, 1, 0.3); face.position.set(0.0262, 0.045, 0.026); g.add(face); }
   const slot = new THREE.Mesh(new THREE.CapsuleGeometry(0.0028, 0.09, 4, 6), dark); slot.rotation.x = Math.PI / 2; slot.position.set(-0.0255, 0.05, 0.06); g.add(slot);
   const bolt = new THREE.Group(); g.add(bolt);
   const ch = new THREE.Mesh(new THREE.CapsuleGeometry(0.0045, 0.012, 4, 8), steel); ch.rotation.z = Math.PI / 2; ch.position.set(-0.034, 0.05, 0.1); bolt.add(ch);
