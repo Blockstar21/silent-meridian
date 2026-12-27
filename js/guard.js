@@ -139,6 +139,11 @@ export class Guard {
     const local = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw);
     // fall away from the shot: backward if shot from the front
     this.fall = { t: 0, ax: local.z > 0 ? 1 : -1, tw: (Math.random() - 0.5) * 0.6, part, sideways: Math.abs(local.x) > Math.abs(local.z) ? Math.sign(local.x) : 0 };
+    // sweep fix: a guard fell straight through sandbags and walls behind them. If the way they would fall is blocked
+    // and the other way is clear, they fall the other way.
+    { const w = this.game.world, fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), p = this.pos, L = 1.7;
+      if (w && w.los) { const clear = s => w.los(p.x, 0.45, p.z, p.x + fx * s * L, 0.45, p.z + fz * s * L);
+        if (!clear(this.fall.ax) && clear(-this.fall.ax)) this.fall.ax = -this.fall.ax; } }
     sfxPlay.grunt(this.pos.distanceTo(this.game.player.pos));
     setTimeout(() => sfxPlay.thud(this.pos.distanceTo(this.game.player.pos)), 550);
     // the rifle slips out of their hands and clatters to the ground

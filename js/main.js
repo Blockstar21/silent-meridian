@@ -12,7 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 128';
+const BUILD = 'Update 129';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -32,15 +32,22 @@ const dolly = new THREE.Group(); dolly.add(camera);
 // emissive bloom (Update 128, Full graphics only): only the brightest things (lamp bulbs and halos, muzzle flashes,
 // screens, the exit beacon, candle glow) spill a soft glow, worked out at reduced size. The threshold sits well above
 // anything a guard wears, so guards never glow. Phones skip it; VR skips it too.
-let composer = null, bloomRP = null;
+let composer = null, bloomRP = null, bloomP = null;
 function makeBloom() {
   if (!HQ || composer) return;
   composer = new EffectComposer(renderer);
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
   bloomRP = new RenderPass(new THREE.Scene(), camera); composer.addPass(bloomRP);
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.55, 0.45, 0.92));
+  bloomP = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.55, 0.45, 0.92); composer.addPass(bloomP); bloomFor(game.mission);
+  // sweep fix: one bad (NaN or infinite) pixel anywhere in the frame got blurred by the glow across most of the
+  // screen and turned it black. The bright-pixel filter now drops such pixels and caps extreme highlights.
+  { const hp = bloomP.materialHighPassFilter; hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );',
+      'vec4 texel = texture2D( tDiffuse, vUv ); if (any(isnan(texel)) || any(isinf(texel))) texel = vec4(0.0); texel.rgb = min(texel.rgb, vec3(32.0));'); hp.needsUpdate = true; }
   composer.addPass(new OutputPass());
 }
+// sunlit snow and sand are brighter than the night threshold, so by day only the sun's own glare may bloom
+// (sweep fix: Whiteout Relay washed out white on Full graphics)
+function bloomFor(m) { if (!bloomP || !m) return; const night = !!m.night; bloomP.threshold = night ? 0.95 : 4.0; bloomP.strength = night ? 0.42 : 0.25; bloomP.radius = night ? 0.22 : 0.2; } // sweep fix: a tighter night glow, so a guard's weapon light no longer swells into a big pale disc
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (composer) composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); checkRotate(); }
 addEventListener('resize', resize);
 
@@ -244,6 +251,8 @@ function startMission(mi, diff, vr = false) { clearHeld();
   const sc = sun.shadow.camera; sc.left = sc.bottom = -35; sc.right = sc.top = 35; sc.near = 1; sc.far = 160; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = softOK ? 2.2 : 1;
   scene.add(sun); scene.add(sun.target); game.sun = sun; game.sunOff = sun.position.clone();
   game.hq = HQ; game.reflectors.forEach(r => { r.getRenderTarget().dispose(); r.material.dispose(); }); game.reflectors = [];
+  bloomFor(m);
+  $('a2hs').classList.add('hide'); // the Home Screen tip belongs on the menus, not over the game
   const L = new Level(game, m); game.level = L; game.world = L.world;
   const objs = m.build(L, diff);
   game.objectives = objs.map(o => Object.assign({ done: false, failed: false }, o));
@@ -838,7 +847,7 @@ function checkRotate() { $('rot').classList.toggle('hide', !(isTouch && game.run
 function homePrompt() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   let dismissed = false; try { dismissed = localStorage.getItem('silent-meridian:a2hs') === 'never'; } catch (e) { }
-  if (standalone || dismissed || save.seenHome === 'never') return;
+  if (standalone || dismissed || save.seenHome === 'never' || game.running) return; // never pop up over a mission in progress
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
   $('a2hsSteps').innerHTML = ios ? '<ol><li>Tap the Share button (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. The game opens from its own icon.</li></ol>'
     : android ? '<ol><li>Tap the browser menu (the three dots).</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li><li>Tap <b>Add</b>. The game opens from its own icon.</li></ol>'

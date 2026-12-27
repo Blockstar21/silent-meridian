@@ -76,7 +76,7 @@ export function noisy(m, o = {}) {
         ? 'vNzP = transformed;'
         : '#ifdef USE_INSTANCING\n vNzP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\n vNzP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif'));
     sh.fragmentShader = (LOW ? '#define NZ_LOW\n' : '') + sh.fragmentShader
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (uRim.w > 0.0) { float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0); totalEmissiveRadiance += uRim.rgb * rimF * uRim.w; }')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (uRim.w > 0.0) { float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0) * (1.0 - 0.75 * smoothstep(8.0, 26.0, length(vViewPosition))); totalEmissiveRadiance += uRim.rgb * rimF * uRim.w; }')
       .replace('#include <common>', '#include <common>\n' + GLSL)
       .replace('#include <map_fragment>', `#include <map_fragment>
   vec3 nzp = vNzP * uNz.x;
@@ -89,8 +89,13 @@ export function noisy(m, o = {}) {
   if (uNz2.x > 0.5) { float edge = clamp(length(fwidth(vNzN)) * 6.0, 0.0, 1.0) * (0.6 + nzv * 0.8);
     roughnessFactor *= 1.0 - 0.55 * edge; diffuseColor.rgb *= 1.0 + 0.3 * edge; }
   // wet ground: puddle-sized patches on upward-facing surfaces go dark and glossy when the mission is wet
-  if (uWet > 0.0 && uNz2.y > 0.0) { float wp = smoothstep(0.52, 0.6, nzN(vNzP * uNz.x * 0.35 + 5.0)) * smoothstep(0.55, 0.9, vNzUp) * uWet * uNz2.y;
-    roughnessFactor = mix(roughnessFactor, 0.07, wp); diffuseColor.rgb *= 1.0 - 0.28 * wp; }`)
+  if (uWet > 0.0 && uNz2.y > 0.0) { float wp = smoothstep(0.46, 0.64, nzN(vNzP * uNz.x * 0.35 + 5.0)) * smoothstep(0.55, 0.9, vNzUp) * uWet * uNz2.y;
+#ifdef NZ_LOW
+    roughnessFactor = mix(roughnessFactor, 0.2, wp); // sweep fix: on phones the glossiest wet patches sparkled into white specks
+#else
+    roughnessFactor = mix(roughnessFactor, 0.09, wp);
+#endif
+    diffuseColor.rgb *= 1.0 - 0.28 * wp; }`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
   // water caustics (Update 125): a moving web of light inside each caustic zone, brightest just above the water
   for (int ci = 0; ci < 3; ci++) {

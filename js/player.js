@@ -367,10 +367,10 @@ export class Player {
         const at = new THREE.Vector3(pist ? -0.006 : -0.012, mp.y - (pist ? 0.035 : 0.05), pist ? -0.09 : mp.z + 0.06);
         let w = 0, low = 0;
         if (pr > 0 && pr < 0.12) w = pr / 0.12; else if (pr >= 0.12 && pr < 0.3) w = 1; else if (pr >= 0.3 && pr < 0.45) { w = 1; low = Math.sin((pr - 0.3) / 0.15 * Math.PI); } else if (pr >= 0.45 && pr < 0.78) w = 1; else if (pr >= 0.78 && pr < 1) w = 1 - (pr - 0.78) / 0.22;
-        const rack = pist && pr > 0.8 ? Math.sin((pr - 0.8) / 0.2 * Math.PI) : 0;
+        const rack = 0; // sweep fix: the hand reaching over to rack the slide came in across the screen from the right; the slide still racks by itself
         lp.copy(this.lBaseP).lerp(at, w * (1 - rack)); lp.y -= low * 0.12; lp.x -= low * 0.04;
-        if (rack) lp.set(-0.012, 0.075, -0.06 - rack * 0.03);
-        lr.set(this.lBaseR.x - w * 0.4, this.lBaseR.y + w * 0.2, this.lBaseR.z - w * (pist ? 0.6 : 0.3) - rack * 0.4);
+        if (rack) lp.set(-0.03, 0.07, -0.06 - rack * 0.03); // racking the slide: the support hand reaches over from the left (sweep fix: the arm came across from the right)
+        lr.set(this.lBaseR.x - w * (pist ? 0.1 : 0.4), this.lBaseR.y - w * (pist ? 0.35 : -0.2), this.lBaseR.z + w * (pist ? 0.25 : 0.1) + rack * 0.5); // forearm keeps coming from the lower left (sweep fix: it swung across from the right)
       }
     }
     // viewmodel pose
@@ -379,7 +379,7 @@ export class Player {
     const bx = Math.sin(this.bob) * 0.012 * (1 - a), by = Math.abs(Math.cos(this.bob)) * 0.01 * (1 - a);
     const pist = this.cur === 'whisper';
     const hx = (pist ? 0.14 : 0.14) * (1 - a), hy = (pist ? -0.15 : -0.16) * (1 - a) + (pist ? -0.0585 : -0.0955) * a; // aimed: the sights sit exactly on screen centre
-    this.gunHolder.position.set(hx + bx + this.swayX * 0.6, hy + by - this.swayY * 0.5 - rl * 0.12 - sw * 0.2 - (this.sprint ? 0.05 : 0), -0.42 + this.kick * 0.05 + a * 0.04);
-    this.gunHolder.rotation.set(this.kick * 0.18 + rl * 0.7 - (this.sprint ? 0.4 : 0) - 0.04 * (1 - a), (this.sprint ? 0.5 : 0) - 0.07 * (1 - a) + this.swayX * 0.8, rl * 0.5 - this.swayX * 0.6);
+    this.gunHolder.position.set(hx + bx + this.swayX * 0.6 - rl * 0.1, hy + by - this.swayY * 0.5 + rl * 0.11 - sw * 0.2 - (this.sprint ? 0.05 : 0), -0.42 + this.kick * 0.05 + a * 0.04);
+    this.gunHolder.rotation.set(this.kick * 0.18 + rl * 0.22 - (this.sprint ? 0.4 : 0) - 0.04 * (1 - a), (this.sprint ? 0.5 : 0) - 0.07 * (1 - a) + this.swayX * 0.8, rl * 0.45 - this.swayX * 0.6); // reload: lift the gun in toward the middle and cant it, so the hand changing the magazine stays in view (sweep fix)
   }
 }

@@ -336,7 +336,7 @@ export class Level {
       c.copy(base).lerp(pale, Math.max(0, up) * 0.35).lerp(dark, Math.min(1, crack + band * 0.38)).multiplyScalar(0.92 + Math.random() * 0.16); if (Math.sin(p.getX(i) * 5 / s + sd * 2) * Math.cos(p.getZ(i) * 4 / s) > 0.6 && up > 0.2) c.lerp(lich, 0.45);
       cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-    const m = this.mesh(g, M('#ffffff', { roughness: 0.92, vertexColors: true, flatShading: true }), x, s * 0.3, z, Math.random() * 6);
+    const m = this.mesh(g, M('#ffffff', { roughness: 0.92, vertexColors: true }), x, s * 0.3, z, Math.random() * 6);
     // a few loose stones around the foot
     for (let k = 0; k < 4; k++) { const a = Math.random() * 6.28, d = s * (0.95 + Math.random() * 0.4), ps = s * (0.08 + Math.random() * 0.1); const st = new THREE.Mesh(new THREE.DodecahedronGeometry(ps, 1), M(base.clone().multiplyScalar(0.8 + Math.random() * 0.3), { roughness: 0.95 })); st.scale.y = 0.6; st.position.set(x + Math.cos(a) * d, ps * 0.4, z + Math.sin(a) * d); st.rotation.set(Math.random(), Math.random(), Math.random()); st.castShadow = true; st.receiveShadow = true; this.root.add(st); }
     if (this.mission.snow) { const c = this.mesh(new THREE.SphereGeometry(s * 0.75, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.35), this.mats.snowCap, x, s * 0.45, z, 0, false); c.scale.y = 0.6; }
@@ -861,7 +861,7 @@ function buildWhiteout(L, diff) {
 }
 
 function buildDocks(L, diff) {
-  setRim(0.45, 0.58, 0.85, 0.55); setWet(1); // how much of the ground can show wet, glossy patches in this mission
+  setRim(0.45, 0.58, 0.85, 0.32); setWet(1); // how much of the ground can show wet, glossy patches in this mission
   L.ground(tex.asphalt(), 26, '#c4c9ce', 0.3, 0.18);
   L.weather('rain');
   // water and quay edge to the north
@@ -1238,10 +1238,10 @@ function buildQuarry(L, diff) {
       const a = k / 16 * Math.PI * 2 + Math.random() * 0.3, tilt = 0.35 + Math.random() * 0.55, len = 0.5 + Math.random() * 0.45;
       const dir = new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt));
       const tw = new THREE.CylinderGeometry(0.008, 0.02, len, 5); tw.translate(0, len / 2, 0); tw.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); parts.push(vc(tw, '#5a4632'));
-      for (let t = 0; t < 3; t++) { const lf = new THREE.IcosahedronGeometry(0.07 + Math.random() * 0.06, 0); lf.scale(1.3, 0.75, 1.3); const pt = dir.clone().multiplyScalar(len * (0.55 + t * 0.22)); lf.translate(pt.x + (Math.random() - 0.5) * 0.08, pt.y, pt.z + (Math.random() - 0.5) * 0.08); parts.push(vc(lf, Math.random() < 0.3 ? '#9a8a5a' : '#6f7446', 0.2)); }
+      for (let t = 0; t < 3; t++) { const lf = new THREE.IcosahedronGeometry(0.07 + Math.random() * 0.06, 1); lf.scale(1.3, 0.75, 1.3); const pt = dir.clone().multiplyScalar(len * (0.55 + t * 0.22)); lf.translate(pt.x + (Math.random() - 0.5) * 0.08, pt.y, pt.z + (Math.random() - 0.5) * 0.08); parts.push(vc(lf, Math.random() < 0.3 ? '#9a8a5a' : '#6f7446', 0.2)); }
     }
     const bushGeo = mergeGeometries(parts); bushGeo.computeVertexNormals();
-    const bush = new THREE.InstancedMesh(bushGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }), sp.length);
+    const bush = new THREE.InstancedMesh(bushGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), sp.length); // sweep fix: smooth leaf clumps instead of faceted green blocks
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
     sp.forEach(([x, z], i) => { const sz = 0.7 + Math.random() * 0.7; q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6.3); sc.set(sz, sz * (0.75 + Math.random() * 0.4), sz); m4.compose(new THREE.Vector3(x, 0, z), q, sc); bush.setMatrixAt(i, m4); });
     bush.castShadow = true; L.root.add(bush);
@@ -1391,7 +1391,7 @@ function hedge(L, x, z, len, alongX, h = 2.1) {
     // a soft bed of low leaves under the flowers
     const bedM = L.mats.bed || (L.mats.bed = M('#ffffff', { map: tex.grass(), color: '#3f5f2c', roughness: 0.95 }));
     for (const sd of [-1, 1]) { const bg = new THREE.CapsuleGeometry(0.24, len - 0.6, 4, 10); bg.rotateZ(Math.PI / 2); bg.scale(1, 0.4, 1); if (!alongX) bg.rotateY(Math.PI / 2); const bed = new THREE.Mesh(bg, bedM); bed.position.set(x + (alongX ? 0 : sd * 0.92), 0.04, z + (alongX ? sd * 0.92 : 0)); bed.receiveShadow = true; L.root.add(bed); } }
-  L.world.box(x, z, w, d, h);
+  L.world.box(x, z, alongX ? w : w + 0.5, alongX ? d + 0.5 : d, h); // sweep fix: the leafy bumps on top stuck out past the old box, so you could walk your head into the hedge
 }
 function topiary(L, x, z, s = 1) {
   const leaf = L.mats.leaf; L.mesh(new THREE.LatheGeometry([[0, 0], [0.42, 0], [0.5, 0.05], [0.58, 0.55], [0.62, 0.6], [0.5, 0.62]].map(q => new THREE.Vector2(q[0] * s, q[1] * s)), 24), M('#7a6a5a', { map: tex.concrete(), roughness: 0.8 }), x, 0, z);
@@ -1423,7 +1423,7 @@ function stringLights(L, pts) {
   for (const p of pts) { const pole = L.mesh(new THREE.CylinderGeometry(0.05, 0.07, p[1], 8), M('#2a2420', { roughness: 0.6 }), p[0], p[1] / 2, p[2], 0, false); }
 }
 function buildGardens(L, diff) {
-  setRim(0.7, 0.6, 0.9, 0.5); setWet(0.35); // how much of the ground can show wet, glossy patches in this mission
+  setRim(0.7, 0.6, 0.9, 0.32); setWet(0.35); // how much of the ground can show wet, glossy patches in this mission
   L.ground(tex.grass(), 34, '#9ab27a', 0.96);
   L.weather('fireflies');
   L.mats.leaf = M('#ffffff', { map: tex.grass(), color: '#6c8f4c', roughness: 0.9 });
