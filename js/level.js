@@ -287,7 +287,10 @@ export class Level {
       for (const o of [-0.25, 0.25]) { const st = new THREE.Mesh(new THREE.TorusGeometry(s * 0.6, 0.02, 6, 32), M('#c9a24a')); st.scale.set(1.0, h / (s * 0.6) * 0.98, 1); st.position.set(0, 0, o * s); g.add(st); }
       if (this.mission.snow) { const sn = new THREE.Mesh(new THREE.SphereGeometry(s * 0.6, 20, 8, 0, Math.PI * 2, 0, 0.6), this.mats.snowCap); sn.scale.set(1, 0.25, 1); sn.position.y = h * 0.88; g.add(sn); }
     }
-    this.world.box(x, z, s * 1.05, s * 1.05, h);
+    if (v === 1) { // sweep fix: the sandbag row is long and thin and turned, so its old square box left the bag ends open to walk and fall into
+      const L = s * 0.88 + 1.05, D = 0.62, c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry));
+      this.world.box(x, z, L * c + D * sn, L * sn + D * c, h);
+    } else this.world.box(x, z, s * 1.05, s * 1.05, h);
   }
   barrel(x, z, col = '#2f6f8f') {
     const m = M('#ffffff', { map: tex.grime(col, 'b' + col), roughness: 0.5, metalness: 0.35 });

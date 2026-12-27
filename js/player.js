@@ -364,11 +364,11 @@ export class Player {
       // pushes that one home, then goes back to its grip (pistol: also racks the slide at the end)
       if (this.lBaseP) {
         const lp = this.lHand.position, lr = this.lHand.rotation, mp = mu.mag.position, pist = this.cur === 'whisper';
-        const at = new THREE.Vector3(pist ? -0.006 : -0.012, mp.y - (pist ? 0.035 : 0.05), pist ? -0.09 : mp.z + 0.06);
+        const at = new THREE.Vector3(pist ? -0.03 : -0.035, Math.max(pist ? -0.1 : -0.12, mp.y - (pist ? 0.012 : 0.028)), pist ? -0.09 : mp.z + 0.06); // sweep fix: the hand used to ride the old magazine all the way down and off the bottom of the screen; it now stops at the magazine well and waits for the new one
         let w = 0, low = 0;
         if (pr > 0 && pr < 0.12) w = pr / 0.12; else if (pr >= 0.12 && pr < 0.3) w = 1; else if (pr >= 0.3 && pr < 0.45) { w = 1; low = Math.sin((pr - 0.3) / 0.15 * Math.PI); } else if (pr >= 0.45 && pr < 0.78) w = 1; else if (pr >= 0.78 && pr < 1) w = 1 - (pr - 0.78) / 0.22;
         const rack = 0; // sweep fix: the hand reaching over to rack the slide came in across the screen from the right; the slide still racks by itself
-        lp.copy(this.lBaseP).lerp(at, w * (1 - rack)); lp.y -= low * 0.12; lp.x -= low * 0.04;
+        lp.copy(this.lBaseP).lerp(at, w * (1 - rack)); lp.y -= low * 0.07; lp.x -= low * 0.03;
         if (rack) lp.set(-0.03, 0.07, -0.06 - rack * 0.03); // racking the slide: the support hand reaches over from the left (sweep fix: the arm came across from the right)
         lr.set(this.lBaseR.x - w * (pist ? 0.1 : 0.4), this.lBaseR.y - w * (pist ? 0.35 : -0.2), this.lBaseR.z + w * (pist ? 0.25 : 0.1) + rack * 0.5); // forearm keeps coming from the lower left (sweep fix: it swung across from the right)
       }

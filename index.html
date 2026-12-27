@@ -119,6 +119,9 @@ input[type=range]{width:150px}
 #load{z-index:80;background:#05090f;flex-direction:column;gap:12px}
 @media(max-width:720px),(max-height:500px){.tcard{grid-template-columns:1fr 1fr;gap:14px}.tbtns button{padding:10px 14px;font-size:16px;min-height:42px}h2{font-size:26px}.panel{padding:14px}.dos .pic{height:70px}}
 @media(max-height:400px){#minimap{width:92px;height:92px}} /* small phones: keep the map clear of the swap button */
+/* sweep fix: on a short sideways phone the Deploy button sat below the fold; it now stays pinned at the bottom of the briefing */
+.briefBtns{position:sticky;bottom:-14px;margin:0 -14px -14px;padding:10px 14px 14px;background:linear-gradient(rgba(10,18,30,0),rgba(10,18,30,.96) 30%)}
+@media(max-height:500px){#brief .obj li{padding:3px 0}#brief p{margin:4px 0 6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">
@@ -185,7 +188,7 @@ input[type=range]{width:150px}
   <p id="bText"></p>
   <div class="small">Objectives</div>
   <ul class="obj" id="bObj"></ul>
-  <div class="row"><button class="pri" id="bGo">Deploy</button><button id="bBack">Back</button></div>
+  <div class="row briefBtns"><button class="pri" id="bGo">Deploy</button><button id="bBack">Back</button></div>
 </div></div>
 
 <div id="debrief" class="scr hide"><div class="panel">

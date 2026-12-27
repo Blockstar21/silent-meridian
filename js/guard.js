@@ -53,6 +53,31 @@ const POLE_R = new THREE.Vector3(1, -1.1, -0.35), POLE_L = new THREE.Vector3(-1,
 // ---------------------------------------------------------------- AI
 const tmpV = new THREE.Vector3();
 let guardId = 0;
+// sweep fix: the weapon light's beam was a flat see-through cone with a hard open end. Seen head-on it showed as a big
+// pale disc, and a beam passing close to the camera showed as a flat slab. This beam is brightest along its middle and
+// at the lens, fades to nothing before its far end and at its edges, and thins away near the camera.
+let _gunBeam = null;
+function gunBeamMat() {
+  if (_gunBeam) return _gunBeam;
+  _gunBeam = new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: new THREE.Color(0xfff1cc) } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: `varying vec3 vN; varying float vH; varying vec3 vV;
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vH = uv.y;
+        vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform vec3 uCol; varying vec3 vN; varying float vH; varying vec3 vV;
+      void main() {
+        float d = length(vV);
+        float side = pow(abs(dot(normalize(vN), vV / d)), 2.0); // seen through the middle, not along it or at its rim
+        float along = pow(vH, 2.2) * smoothstep(0.0, 0.35, vH);  // bright at the lens, gone before the open end
+        float near = smoothstep(1.5, 6.0, d);
+        float a = side * along * near * 0.16;
+        gl_FragColor = vec4(uCol * a, a);
+      }`
+  });
+  return _gunBeam;
+}
+
 export class Guard {
   constructor(game, o) {
     this.game = game; this.id = guardId++;
@@ -79,7 +104,7 @@ export class Guard {
     if (game.mission && game.mission.night) {
       // a weapon light with a visible beam in the rain
       const beamG = new THREE.ConeGeometry(1.1, 7, 20, 1, true); beamG.translate(0, -3.5, 0); beamG.rotateX(-Math.PI / 2);
-      const beam = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: 0xfff1cc, transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      const beam = new THREE.Mesh(beamG, gunBeamMat());
       beam.position.set(0.035, -0.02, 0.32); this.fig.gun.add(beam); this.beam = beam;
       const lens = new THREE.Mesh(new THREE.CircleGeometry(0.018, 14), new THREE.MeshBasicMaterial({ color: 0xfff6dd })); lens.position.set(0.035, -0.02, 0.322); this.fig.gun.add(lens);
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.09, 12), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.4, metalness: 0.5 })); body.rotation.x = Math.PI / 2; body.position.set(0.035, -0.02, 0.27); this.fig.gun.add(body);
@@ -142,8 +167,12 @@ export class Guard {
     // sweep fix: a guard fell straight through sandbags and walls behind them. If the way they would fall is blocked
     // and the other way is clear, they fall the other way.
     { const w = this.game.world, fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), p = this.pos, L = 1.7;
-      if (w && w.los) { const clear = s => w.los(p.x, 0.45, p.z, p.x + fx * s * L, 0.45, p.z + fz * s * L);
-        if (!clear(this.fall.ax) && clear(-this.fall.ax)) this.fall.ax = -this.fall.ax; } }
+      if (w && w.los) { const sx = Math.cos(this.yaw), sz = -Math.sin(this.yaw);
+        // three rays across the body's width, at knee height, as long as a fallen guard
+        const ray = (dx, dz, len) => [-0.3, 0, 0.3].every(o => w.los(p.x + dz * o, 0.4, p.z - dx * o, p.x + dz * o + dx * len, 0.4, p.z - dx * o + dz * len));
+        const clear = s => ray(fx * s, fz * s, 1.9);
+        if (!clear(this.fall.ax) && clear(-this.fall.ax)) this.fall.ax = -this.fall.ax;
+        if (this.fall.sideways && (!ray(sx, sz, 0.9) || !ray(-sx, -sz, 0.9))) this.fall.sideways = 0; } }
     sfxPlay.grunt(this.pos.distanceTo(this.game.player.pos));
     setTimeout(() => sfxPlay.thud(this.pos.distanceTo(this.game.player.pos)), 550);
     // the rifle slips out of their hands and clatters to the ground

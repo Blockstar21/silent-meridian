@@ -12,7 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const $ = id => document.getElementById(id);
-const BUILD = 'Update 129';
+const BUILD = 'Update 130';
 const save = loadSave();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const lowEnd = isTouch;
@@ -27,7 +27,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, lowEnd ? 1.75 : 2)); // sharp,
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = softOK ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; // Full: soft shadows that widen with distance
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.xr.enabled = true;
-const camera = new THREE.PerspectiveCamera(save.settings.fov, 1, 0.05, 600);
+const camera = new THREE.PerspectiveCamera(save.settings.fov, 1, 0.05, 600); game_dbg_cam: { window.__cam = camera; } // test hook: lets the sweep pictures find what is on screen
 const dolly = new THREE.Group(); dolly.add(camera);
 // emissive bloom (Update 128, Full graphics only): only the brightest things (lamp bulbs and halos, muzzle flashes,
 // screens, the exit beacon, candle glow) spill a soft glow, worked out at reduced size. The threshold sits well above
